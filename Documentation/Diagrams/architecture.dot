@@ -1,0 +1,13 @@
+digraph G { graph [rankdir=TB,bgcolor="white",pad="0.2",nodesep="0.3",ranksep="0.45"];
+    node [fontname="DejaVu Sans",fontsize=12,shape=box,style="rounded,filled",fillcolor="#F0F5FC",color="#45638A",margin="0.15"];
+    edge [fontname="DejaVu Sans",fontsize=10,color="#45638A"]; 
+ front [label="StudentContingent.Front\nBlazor WebAssembly\nстраницы и ContingentApi"];
+ api [label="StudentContingent.API\nконтроллеры и входные DTO"];
+ infra [label="StudentContingent.Infrastructure\nрепозитории, Context, EF Core"];
+ domain [label="StudentContingent.Domain\nсущности и предметные правила",fillcolor="#DCEBFF"];
+ db [shape=cylinder,label="SQLite: демонстрация\nSQL Server: серверный вариант"];
+ front -> api [label="HTTP / JSON"]; api -> infra [label="вызов репозитория"]; infra -> db [label="SQL"];
+ front -> domain [style=dashed,label="ссылка на сборку"];
+ api -> domain [style=dashed,label="ссылка на сборку"];
+ infra -> domain [style=dashed,label="ссылка на сборку"];
+  }

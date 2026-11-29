@@ -1,0 +1,243 @@
+@page "/reference"
+@inject ContingentApi Api
+
+<PageTitle>Справочники</PageTitle>
+<h1>Справочники</h1>
+<p class="subtitle">Подразделения, образовательные программы и льготные категории. Группы — в разделе <a href="groups">«Группы»</a>.</p>
+<p class="muted">Опечатки можно исправлять. Удаление записей, на которые ссылаются другие данные, запрещено.</p>
+@if (error != null) { <div class="alert alert-error reference-notice" role="alert">@error</div> }
+@if (message != null) { <div class="alert alert-ok reference-notice">@message</div> }
+@if (deleteKind != null)
+{
+    <div class="card reference-notice" role="alert">
+        <p>Удалить @deleteLabel?</p>
+        <button type="button" class="danger" @onclick="DeleteAsync" disabled="@busy">Да, удалить</button>
+        <button type="button" @onclick="CancelDelete" disabled="@busy">Отмена</button>
+    </div>
+}
+
+<form class="card form" aria-labelledby="departments-title" @onsubmit="SaveDepartmentAsync" @onsubmit:preventDefault="true">
+    <h2 id="departments-title">Подразделения</h2>
+    @if (departments.Count == 0) { <p class="muted">Подразделений пока нет.</p> }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Сокращение</th><th>Название</th><th>Тип</th><th>Действия</th></tr></thead>
+            <tbody>@foreach (var d in departments)
+            {
+                <tr><td>@d.ShortName</td><td>@d.Name</td><td>@d.Type</td>
+                    <td class="reference-actions">
+                        <button type="button" @onclick="() => EditDepartment(d)" disabled="@busy">Изменить</button>
+                        <button type="button" class="danger" @onclick='() => AskDelete("department", d.Id, "подразделение «" + d.Name + "»")' disabled="@busy">Удалить</button>
+                    </td></tr>
+            }</tbody>
+        </table></div>
+    }
+    <h3>@(newDepartment.Id == Guid.Empty ? "Новое подразделение" : "Изменение подразделения")</h3>
+    <label>Название<input required maxlength="200" @bind="newDepartment.Name" placeholder="Институт информационных технологий" /></label>
+    <div class="form-row">
+        <label>Сокращение<input required maxlength="20" @bind="newDepartment.ShortName" placeholder="ИИТ" /></label>
+        <label>Тип<input required maxlength="50" @bind="newDepartment.Type" placeholder="Институт" /></label>
+    </div>
+    <div>
+        <button type="submit" class="primary" disabled="@busy">@(newDepartment.Id == Guid.Empty ? "Добавить подразделение" : "Сохранить подразделение")</button>
+        @if (newDepartment.Id != Guid.Empty) { <button type="button" @onclick="ResetDepartment" disabled="@busy">Отменить редактирование</button> }
+    </div>
+</form>
+
+<form class="card form" aria-labelledby="programs-title" @onsubmit="SaveProgramAsync" @onsubmit:preventDefault="true">
+    <h2 id="programs-title">Образовательные программы</h2>
+    @if (programs.Count == 0) { <p class="muted">Программ пока нет.</p> }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Код</th><th>Направление и профиль</th><th>Уровень и форма</th><th>Действия</th></tr></thead>
+            <tbody>@foreach (var p in programs)
+            {
+                <tr><td>@p.Code</td><td>@p.Name<br /><span class="muted">@p.Profile</span></td><td>@p.Level, @p.StudyForm</td>
+                    <td class="reference-actions">
+                        <button type="button" @onclick="() => EditProgram(p)" disabled="@busy">Изменить</button>
+                        <button type="button" class="danger" @onclick='() => AskDelete("program", p.Id, "программу «" + p.Name + "»")' disabled="@busy">Удалить</button>
+                    </td></tr>
+            }</tbody>
+        </table></div>
+    }
+    <h3>@(newProgram.Id == Guid.Empty ? "Новая программа" : "Изменение программы")</h3>
+    @if (departments.Count == 0) { <p class="muted">Чтобы добавить программу, сначала добавьте подразделение.</p> }
+    else
+    {
+        <div class="form-row">
+            <label>Код ОКСО<FormattedInput required @bind-Value="newProgram.Code" Format="programcode" MaxLength="8" Placeholder="09.03.01" Hint="6 цифр, точки добавляются автоматически" /></label>
+            <label>Срок, лет<input required type="number" min="0.5" max="10" step="0.5" @bind="newProgram.DurationYears" /></label>
+        </div>
+        <label>Направление<input required maxlength="200" @bind="newProgram.Name" /></label>
+        <label>Профиль<input maxlength="200" @bind="newProgram.Profile" /></label>
+        <div class="form-row">
+            <label>Уровень<select required aria-label="Уровень" @bind="newProgram.Level">
+                <option value="Бакалавриат">Бакалавриат</option><option value="Специалитет">Специалитет</option><option value="Магистратура">Магистратура</option>
+            </select></label>
+            <label>Форма<select required aria-label="Форма" @bind="newProgram.StudyForm">
+                <option value="Очная">Очная</option><option value="Очно-заочная">Очно-заочная</option><option value="Заочная">Заочная</option>
+            </select></label>
+        </div>
+        <label>Подразделение<select required aria-label="Подразделение" @bind="departmentId">
+            <option value="">— выберите —</option>
+            @foreach (var d in departments) { <option value="@d.Id">@d.ShortName — @d.Name</option> }
+        </select></label>
+        <div>
+            <button type="submit" class="primary" disabled="@busy">@(newProgram.Id == Guid.Empty ? "Добавить программу" : "Сохранить программу")</button>
+            @if (newProgram.Id != Guid.Empty) { <button type="button" @onclick="ResetProgram" disabled="@busy">Отменить редактирование</button> }
+        </div>
+    }
+</form>
+
+<form class="card form" aria-labelledby="benefits-title" @onsubmit="SaveBenefitAsync" @onsubmit:preventDefault="true">
+    <h2 id="benefits-title">Льготные категории</h2>
+    @if (benefits.Count == 0) { <p class="muted">Категорий пока нет.</p> }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Название</th><th>Описание</th><th>Действия</th></tr></thead>
+            <tbody>@foreach (var b in benefits)
+            {
+                <tr><td>@b.Name</td><td>@b.Description</td><td class="reference-actions">
+                    <button type="button" @onclick="() => EditBenefit(b)" disabled="@busy">Изменить</button>
+                    <button type="button" class="danger" @onclick='() => AskDelete("benefit", b.Id, "категорию «" + b.Name + "»")' disabled="@busy">Удалить</button>
+                </td></tr>
+            }</tbody>
+        </table></div>
+    }
+    <h3>@(newBenefit.Id == Guid.Empty ? "Новая категория" : "Изменение категории")</h3>
+    <div class="form-row">
+        <label>Название<input required maxlength="200" @bind="newBenefit.Name" /></label>
+        <label>Описание<input maxlength="1000" @bind="newBenefit.Description" /></label>
+    </div>
+    <div>
+        <button type="submit" class="primary" disabled="@busy">@(newBenefit.Id == Guid.Empty ? "Добавить категорию" : "Сохранить категорию")</button>
+        @if (newBenefit.Id != Guid.Empty) { <button type="button" @onclick="ResetBenefit" disabled="@busy">Отменить редактирование</button> }
+    </div>
+</form>
+
+<style>
+    .reference-actions { width: 110px; }
+    .reference-actions button { display: block; width: 100%; margin: 4px 0; padding: 5px 8px; font-size: .85rem; }
+    .reference-notice { position: sticky; top: 10px; z-index: 2; }
+</style>
+
+@code {
+    private List<Department> departments = new();
+    private List<StudyProgram> programs = new();
+    private List<BenefitCategory> benefits = new();
+    private Department newDepartment = new();
+    private StudyProgram newProgram = NewProgram();
+    private BenefitCategory newBenefit = new();
+    private string departmentId = "";
+    private string? error, message, deleteKind, deleteLabel;
+    private Guid deleteId;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await LoadAsync(); }
+        catch (Exception ex) { error = Labels.Error(ex); }
+    }
+    private async Task LoadAsync()
+    {
+        departments = await Api.GetDepartmentsAsync();
+        programs = await Api.GetProgramsAsync();
+        benefits = await Api.GetBenefitsAsync();
+    }
+    private async Task RunAsync(Func<Task> action, string success)
+    {
+        if (busy) return;
+        busy = true; error = message = null;
+        try { await action(); message = success; await LoadAsync(); }
+        catch (Exception ex) { error = Labels.Error(ex); }
+        finally { busy = false; }
+    }
+    private async Task SaveDepartmentAsync()
+    {
+        var editing = newDepartment.Id != Guid.Empty;
+        await RunAsync(async () =>
+        {
+            if (editing) await Api.UpdateDepartmentAsync(newDepartment);
+            else await Api.CreateDepartmentAsync(newDepartment);
+            ResetDepartment();
+        }, editing ? "Подразделение сохранено." : "Подразделение добавлено.");
+    }
+    private async Task SaveProgramAsync()
+    {
+        if (!Guid.TryParse(departmentId, out var id)) { error = "Выберите подразделение."; return; }
+        newProgram.DepartmentId = id;
+        var editing = newProgram.Id != Guid.Empty;
+        await RunAsync(async () =>
+        {
+            if (editing) await Api.UpdateProgramAsync(newProgram);
+            else await Api.CreateProgramAsync(newProgram);
+            ResetProgram();
+        }, editing ? "Программа сохранена." : "Программа добавлена.");
+    }
+    private async Task SaveBenefitAsync()
+    {
+        var editing = newBenefit.Id != Guid.Empty;
+        await RunAsync(async () =>
+        {
+            if (editing) await Api.UpdateBenefitAsync(newBenefit);
+            else await Api.CreateBenefitAsync(newBenefit);
+            ResetBenefit();
+        }, editing ? "Категория сохранена." : "Категория добавлена.");
+    }
+    private Task EditDepartment(Department d) => RunAsync(async () =>
+    {
+        CancelDelete();
+        d = await Api.GetDepartmentAsync(d.Id);
+        newDepartment = new Department { Id = d.Id, Name = d.Name, ShortName = d.ShortName, Type = d.Type };
+    }, "Данные загружены для редактирования.");
+    private Task EditProgram(StudyProgram p) => RunAsync(async () =>
+    {
+        CancelDelete();
+        p = await Api.GetProgramAsync(p.Id);
+        newProgram = new StudyProgram { Id = p.Id, Code = p.Code, Name = p.Name, Profile = p.Profile,
+            Level = p.Level, StudyForm = p.StudyForm, DurationYears = p.DurationYears, DepartmentId = p.DepartmentId };
+        departmentId = p.DepartmentId.ToString();
+    }, "Данные загружены для редактирования.");
+    private Task EditBenefit(BenefitCategory b) => RunAsync(async () =>
+    {
+        CancelDelete();
+        b = await Api.GetBenefitAsync(b.Id);
+        newBenefit = new BenefitCategory { Id = b.Id, Name = b.Name, Description = b.Description };
+    }, "Данные загружены для редактирования.");
+    private void AskDelete(string kind, Guid id, string label)
+    {
+        error = message = null; deleteKind = kind; deleteId = id; deleteLabel = label;
+    }
+    private void CancelDelete() { deleteKind = null; deleteLabel = null; }
+    private async Task DeleteAsync()
+    {
+        var kind = deleteKind; var id = deleteId;
+        if (kind == null) return;
+        CancelDelete();
+        await RunAsync(async () =>
+        {
+            switch (kind)
+            {
+                case "department":
+                    await Api.DeleteDepartmentAsync(id);
+                    if (newDepartment.Id == id) ResetDepartment();
+                    break;
+                case "program":
+                    await Api.DeleteProgramAsync(id);
+                    if (newProgram.Id == id) ResetProgram();
+                    break;
+                case "benefit":
+                    await Api.DeleteBenefitAsync(id);
+                    if (newBenefit.Id == id) ResetBenefit();
+                    break;
+            }
+        }, "Запись удалена.");
+    }
+    private void ResetDepartment() => newDepartment = new();
+    private void ResetProgram() { newProgram = NewProgram(); departmentId = ""; }
+    private void ResetBenefit() => newBenefit = new();
+    private static StudyProgram NewProgram() => new() { Level = "Бакалавриат", StudyForm = "Очная", DurationYears = 4 };
+}

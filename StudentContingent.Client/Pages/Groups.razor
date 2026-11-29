@@ -1,0 +1,194 @@
+@page "/groups"
+@inject ContingentApi Api
+
+<PageTitle>Группы</PageTitle>
+
+<h1>Академические группы</h1>
+<p class="subtitle">Состав группы меняется только событиями движения по приказам.</p>
+
+@if (error != null)
+{
+    <div class="alert alert-error">@error</div>
+}
+@if (message != null) { <div class="alert alert-ok">@message</div> }
+@if (deleteCandidate != null)
+{
+    <div class="card" role="alert">
+        <p>Удалить группу @deleteCandidate.Number?</p>
+        <button class="danger" @onclick="ConfirmDeleteAsync" disabled="@busy">Да, удалить</button>
+        <button @onclick="() => deleteCandidate = null" disabled="@busy">Отмена</button>
+    </div>
+}
+
+<div class="groups-grid">
+    <div>
+        @if (groups == null)
+        {
+            <p class="muted">Загрузка…</p>
+        }
+        else if (groups.Count == 0)
+        {
+            <div class="card muted">Групп пока нет.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Группа</th>
+                            <th>Программа</th>
+                            <th class="num">Курс</th>
+                            <th class="num">Набор</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var group in groups)
+                        {
+                            <tr>
+                                <td><a href="groups/@group.Id">@group.Number</a></td>
+                                <td>@(group.StudyProgram?.Code) @(group.StudyProgram?.Name)</td>
+                                <td class="num">@group.Course</td>
+                                <td class="num">@group.EnrollmentYear</td>
+                                <td class="group-actions">
+                                    <button @onclick="() => Edit(group)" disabled="@busy">Изменить</button>
+                                    <button class="danger" @onclick="() => AskDelete(group)" disabled="@busy">Удалить</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <form class="card form" @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+        <h2>@(newGroup.Id == Guid.Empty ? "Новая группа" : "Изменение группы")</h2>
+        <p class="muted">У группы, которая уже используется или упоминается в истории, можно исправить номер. Курс, программу и год набора такой группы менять нельзя.</p>
+        @if (programs.Count == 0)
+        {
+            <p class="muted">Сначала добавьте образовательную программу в <a href="reference">справочниках</a>.</p>
+        }
+        else
+        {
+            <label>Номер группы<input required maxlength="20" @bind="newGroup.Number" placeholder="ИВТ-21" /></label>
+            <div class="form-row">
+                <label>Курс<input required type="number" min="1" max="6" step="1" @bind="newGroup.Course" /></label>
+                <label>Год набора<input required type="number" min="1900" max="@DateTime.Today.Year" step="1" @bind="newGroup.EnrollmentYear" /></label>
+            </div>
+            <label>
+                Образовательная программа
+                <select required aria-label="Образовательная программа" @bind="programId">
+                    <option value="">— выберите —</option>
+                    @foreach (var program in programs)
+                    {
+                        <option value="@program.Id">@program.Code @program.Name (@program.StudyForm)</option>
+                    }
+                </select>
+            </label>
+            <div>
+                <button type="submit" class="primary" disabled="@busy">@(newGroup.Id == Guid.Empty ? "Добавить группу" : "Сохранить группу")</button>
+                @if (newGroup.Id != Guid.Empty) { <button type="button" @onclick="Reset" disabled="@busy">Отменить редактирование</button> }
+            </div>
+        }
+    </form>
+</div>
+
+<style>
+    .groups-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 24px; }
+    .group-actions { width: 100px; }
+    .group-actions button { display: block; width: 100%; margin: 4px 0; padding: 5px 8px; font-size: .85rem; }
+    @@media (max-width: 1000px) { .groups-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+@code {
+    private List<StudyGroup>? groups;
+    private List<StudyProgram> programs = new();
+    private StudyGroup newGroup = NewGroup();
+    private string programId = string.Empty;
+    private string? error;
+    private string? message;
+    private StudyGroup? deleteCandidate;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            groups = await Api.GetGroupsAsync();
+            programs = await Api.GetProgramsAsync();
+        }
+        catch (Exception ex)
+        {
+            error = Labels.Error(ex);
+            groups ??= new List<StudyGroup>();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        error = message = null;
+        if (string.IsNullOrWhiteSpace(newGroup.Number) || !Guid.TryParse(programId, out var parsedProgram))
+        {
+            error = "Укажите номер группы и образовательную программу.";
+            return;
+        }
+        newGroup.StudyProgramId = parsedProgram;
+        busy = true;
+        try
+        {
+            if (newGroup.Id == Guid.Empty) await Api.CreateGroupAsync(newGroup);
+            else await Api.UpdateGroupAsync(newGroup);
+            message = "Группа сохранена.";
+            Reset();
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            error = Labels.Error(ex);
+        }
+        finally { busy = false; }
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (deleteCandidate == null) return;
+        var id = deleteCandidate.Id;
+        deleteCandidate = null;
+        error = message = null;
+        busy = true;
+        try
+        {
+            await Api.DeleteGroupAsync(id);
+            if (newGroup.Id == id) Reset();
+            message = "Группа удалена.";
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            error = Labels.Error(ex);
+        }
+        finally { busy = false; }
+    }
+
+    private void Edit(StudyGroup group)
+    {
+        error = message = null; deleteCandidate = null;
+        newGroup = new StudyGroup { Id = group.Id, Number = group.Number, Course = group.Course,
+            EnrollmentYear = group.EnrollmentYear, StudyProgramId = group.StudyProgramId, CuratorUserId = group.CuratorUserId };
+        programId = group.StudyProgramId.ToString();
+    }
+    private void Reset() { newGroup = NewGroup(); programId = ""; }
+    private void AskDelete(StudyGroup group) { error = message = null; deleteCandidate = group; }
+
+    private static StudyGroup NewGroup()
+    {
+        return new StudyGroup { Course = 1, EnrollmentYear = DateTime.Today.Year };
+    }
+}

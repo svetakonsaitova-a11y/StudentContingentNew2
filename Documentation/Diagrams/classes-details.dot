@@ -1,0 +1,18 @@
+digraph G {
+    graph [rankdir=LR, bgcolor="white", pad="0.15", nodesep="0.35", ranksep="0.55"];
+    node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#F5F8FC", color="#45638A", margin="0.12,0.10"];
+    edge [fontname="DejaVu Sans", fontsize=9, color="#45638A", arrowsize=0.65];
+    node [shape=plain, style="", margin=0];
+S [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>Student</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">Contacts, IdentityDocuments,</TD></TR><TR><TD ALIGN="LEFT">PreviousEducations, Representatives,</TD></TR><TR><TD ALIGN="LEFT">Benefits, MovementEvents: List&lt;T&gt;</TD></TR><HR/><TR><TD ALIGN="LEFT">+ AddContact(contact)</TD></TR><TR><TD ALIGN="LEFT">+ RemoveContactAt(index)</TD></TR></TABLE>>];
+C [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>ContactInfo</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, StudentId: Guid</TD></TR><TR><TD ALIGN="LEFT">Type: ContactType</TD></TR><TR><TD ALIGN="LEFT">Value: string</TD></TR><TR><TD ALIGN="LEFT">IsPrimary: bool</TD></TR></TABLE>>];
+I [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>IdentityDocument</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, StudentId: Guid</TD></TR><TR><TD ALIGN="LEFT">DocumentType, Series, Number: string</TD></TR><TR><TD ALIGN="LEFT">IssueDate: DateTime</TD></TR><TR><TD ALIGN="LEFT">IssuedBy: string</TD></TR><TR><TD ALIGN="LEFT">/ Category: DocumentCategory {readOnly}</TD></TR></TABLE>>];
+E [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>PreviousEducation</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, StudentId: Guid</TD></TR><TR><TD ALIGN="LEFT">Level, Institution: string</TD></TR><TR><TD ALIGN="LEFT">GraduationYear: int</TD></TR><TR><TD ALIGN="LEFT">DocumentType, DocumentNumber: string</TD></TR></TABLE>>];
+R [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>Representative</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, StudentId: Guid</TD></TR><TR><TD ALIGN="LEFT">FullName, Relationship, Phone: string</TD></TR></TABLE>>];
+B [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>BenefitCategory</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">Name, Description: string</TD></TR></TABLE>>];
+ S -> C [dir=none, taillabel="1", headlabel="0..*"];
+ S -> I [dir=none, taillabel="1", headlabel="0..*"];
+ S -> E [dir=none, taillabel="1", headlabel="0..*"];
+ S -> R [dir=none, taillabel="1", headlabel="0..*"];
+ S -> B [dir=none, taillabel="0..*", headlabel="0..*"];
+ 
+    }

@@ -1,0 +1,18 @@
+digraph G {
+    graph [rankdir=LR, bgcolor="white", pad="0.15", nodesep="0.35", ranksep="0.55"];
+    node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#F5F8FC", color="#45638A", margin="0.12,0.10"];
+    edge [fontname="DejaVu Sans", fontsize=9, color="#45638A", arrowsize=0.65];
+    
+ S [label="Студент", fillcolor="#DCEBFF"];
+ C [label="Контактная информация\nтип, значение, основной"];
+ I [label="Документ студента\nвид, серия, номер, выдача"];
+ E [label="Предыдущее образование\nуровень, учреждение, год, документ"];
+ R [label="Представитель\nФИО, родство/полномочия, телефон"];
+ B [label="Льготная категория\nназвание, описание"];
+ S -> C [dir=none, taillabel="1", headlabel="0..*"];
+ S -> I [dir=none, taillabel="1", headlabel="0..*"];
+ S -> E [dir=none, taillabel="1", headlabel="0..*"];
+ S -> R [dir=none, taillabel="1", headlabel="0..*"];
+ S -> B [dir=none, taillabel="0..*", headlabel="0..*"];
+ 
+    }

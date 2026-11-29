@@ -1,0 +1,165 @@
+<div class="form">
+    <h2>Карточка студента</h2>
+    <div class="form-row">
+        <label>Фамилия *<FormattedInput required @bind-Value="Student.LastName" Format="name" MaxLength="100" autocomplete="family-name" /></label>
+        <label>Имя *<FormattedInput required @bind-Value="Student.FirstName" Format="name" MaxLength="100" autocomplete="given-name" /></label>
+        <label>Отчество<FormattedInput @bind-Value="Student.MiddleName" Format="name" MaxLength="100" autocomplete="additional-name" /></label>
+    </div>
+    <div class="form-row">
+        <label>Дата рождения *<input required type="date" min="1900-01-01" max="@Today" @bind="BirthDate" /></label>
+        <label>Пол *<select required @bind="Student.Gender"><option value="">— выберите —</option><option value="М">М</option><option value="Ж">Ж</option></select></label>
+        <label>Гражданство<input maxlength="100" @bind="Student.Citizenship" list="citizenships" placeholder="РФ" />
+            <small>Выберите подсказку или впишите страну. Можно указать «Без гражданства».</small></label>
+        <label>Номер зачётной книжки *<FormattedInput required @bind-Value="Student.RecordBookNumber" Format="recordbook" MaxLength="@FieldRules.RecordBookLength" Placeholder="26-0001" Hint="2 цифры, дефис, 4 цифры" />
+            <small>6 цифр: 26-0001. Дефис добавляется автоматически.</small></label>
+    </div>
+    <datalist id="citizenships"><option value="РФ"></option><option value="Беларусь"></option><option value="Казахстан"></option><option value="Кыргызстан"></option><option value="Узбекистан"></option><option value="Таджикистан"></option><option value="Армения"></option><option value="Азербайджан"></option><option value="Китай"></option><option value="Без гражданства"></option></datalist>
+    <p class="muted">Поля со звёздочкой обязательны. В ФИО допустимы буквы, пробелы, дефисы и апострофы; отчество можно не указывать.</p>
+    @if (FundingEditable)
+    {
+        <div class="form-row">
+            <label>Финансирование<select @bind="Student.FundingBasis">
+                @foreach (var basis in Enum.GetValues<FundingBasis>()) { <option value="@basis">@Labels.Of(basis)</option> }
+            </select></label>
+            <label><input type="checkbox" @bind="Student.IsTargeted" /> Целевое обучение</label>
+        </div>
+    }
+    else
+    {
+        <p class="muted">Финансирование и целевой характер обучения меняются событием по приказу.</p>
+    }
+    <h3>Контакты</h3>
+    @foreach (var contact in Student.Contacts.ToList())
+    {
+        <div class="form-row" @key="contact">
+            <label>Тип<select @bind="contact.Type">
+                @foreach (var type in Enum.GetValues<ContactType>()) { <option value="@type">@Labels.Of(type)</option> }
+            </select></label>
+            <label>Значение *
+                @if (contact.Type == ContactType.Phone)
+                {
+                    <FormattedInput required @bind-Value="contact.Value" Format="phone" MaxLength="@FieldRules.PhoneLength" Placeholder="79001234567" Hint="11 цифр, первая — 7 или 8" />
+                    <small>11 цифр, первая — 7 или 8. Без плюса и пробелов.</small>
+                }
+                else if (contact.Type == ContactType.Email)
+                {
+                    <input required type="email" maxlength="254" @bind="contact.Value" placeholder="student@example.ru" />
+                }
+                else
+                {
+                    <input required maxlength="500" @bind="contact.Value" placeholder="Город, улица, дом, квартира" />
+                }
+            </label>
+            <label><input type="checkbox" @bind="contact.IsPrimary" /> Основной для этого типа</label>
+            <button type="button" @onclick="() => Student.Contacts.Remove(contact)">Убрать</button>
+        </div>
+    }
+    <div><button type="button" @onclick="() => Student.Contacts.Add(new ContactInfo { Id = Guid.NewGuid() })">Добавить контакт</button></div>
+
+    <h3>Предыдущее образование</h3>
+    @foreach (var education in Student.PreviousEducations.ToList())
+    {
+        <div class="card" @key="education">
+            <div class="form-row">
+                <label>Уровень *<input required maxlength="100" @bind="education.Level" placeholder="Среднее общее" list="education-levels" /></label>
+                <label>Учебное заведение *<input required maxlength="500" @bind="education.Institution" /></label>
+                <label>Год окончания *<input required type="number" min="@MinEducationYear" max="@DateTime.Today.Year" step="1" @bind="education.GraduationYear" /></label>
+            </div>
+            <div class="form-row">
+                <label>Вид документа *<input required maxlength="100" @bind="education.DocumentType" placeholder="Аттестат" list="education-documents" /></label>
+                <label>Серия и номер *<input required maxlength="100" @bind="education.DocumentNumber" /><small>До 100 символов; формат зависит от документа.</small></label>
+                <button type="button" @onclick="() => Student.PreviousEducations.Remove(education)">Убрать образование</button>
+            </div>
+        </div>
+    }
+    <div><button type="button" @onclick="AddEducation">Добавить предыдущее образование</button></div>
+
+    @foreach (var category in new[] { DocumentCategory.Identity, DocumentCategory.Supporting, DocumentCategory.Migration, DocumentCategory.Unspecified })
+    {
+        var documents = Student.IdentityDocuments.Where(d => d.Category == category).ToList();
+        @if (category != DocumentCategory.Unspecified || documents.Count > 0)
+        {
+            <section class="document-section" data-document-section="@category">
+                <h3>@DocumentRules.CategoryLabel(category)</h3>
+                <p class="muted">@DocumentDescription(category)</p>
+                @foreach (var document in documents)
+                {
+                    <IdentityDocumentEditor @key="document" Document="document" BirthDate="Student.BirthDate"
+                        Category="category" Documents="Student.IdentityDocuments" OnChanged="DocumentChanged"
+                        OnRemove="() => Student.IdentityDocuments.Remove(document)" />
+                }
+                @if (category != DocumentCategory.Unspecified)
+                {
+                    <button type="button" @onclick="() => AddDocument(category)">@AddDocumentLabel(category)</button>
+                }
+            </section>
+        }
+    }
+    <datalist id="education-levels"><option value="Среднее общее"></option><option value="Среднее профессиональное"></option><option value="Высшее"></option></datalist>
+    <datalist id="education-documents"><option value="Аттестат"></option><option value="Диплом"></option></datalist>
+
+    <h3>Представители и контакты родственников</h3>
+    @foreach (var representative in Student.Representatives.ToList())
+    {
+        <div class="form-row" @key="representative">
+            <label>ФИО *<FormattedInput required @bind-Value="representative.FullName" Format="name" MaxLength="300" /></label>
+            <label>Родство или полномочия *<input required maxlength="100" @bind="representative.Relationship" list="relationships" /></label>
+            <label>Телефон *<FormattedInput required @bind-Value="representative.Phone" Format="phone" MaxLength="@FieldRules.PhoneLength" Placeholder="79001234567" /><small>11 цифр, первая — 7 или 8.</small></label>
+            <button type="button" @onclick="() => Student.Representatives.Remove(representative)">Убрать</button>
+        </div>
+    }
+    <div><button type="button" @onclick="() => Student.Representatives.Add(new Representative { Id = Guid.NewGuid() })">Добавить представителя</button></div>
+    <datalist id="relationships"><option value="Мать"></option><option value="Отец"></option><option value="Опекун"></option><option value="Попечитель"></option><option value="Представитель по доверенности"></option></datalist>
+
+    <h3>Льготные категории</h3>
+    @if (Benefits.Count == 0) { <p class="muted">Категории можно добавить в разделе «Справочники».</p> }
+    @foreach (var benefit in Benefits)
+    {
+        <label><input type="checkbox" checked="@Student.Benefits.Any(b => b.Id == benefit.Id)"
+            @onchange="e => ToggleBenefit(benefit, e.Value is true)" /> @benefit.Name</label>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Student Student { get; set; } = null!;
+    [Parameter] public List<BenefitCategory> Benefits { get; set; } = new();
+    [Parameter] public bool FundingEditable { get; set; }
+    private void DocumentChanged() => StateHasChanged();
+    private void AddDocument(DocumentCategory category) => Student.IdentityDocuments.Add(new IdentityDocument
+    {
+        Id = Guid.NewGuid(), IssueDate = DateTime.Today,
+        DocumentType = category switch
+        {
+            DocumentCategory.Identity => DocumentRules.RussianPassport,
+            DocumentCategory.Supporting => DocumentRules.BirthCertificate,
+            _ => DocumentRules.ForeignResidencePermit
+        }
+    });
+    private static string AddDocumentLabel(DocumentCategory category) => category switch
+    {
+        DocumentCategory.Identity => "Добавить удостоверение личности",
+        DocumentCategory.Supporting => "Добавить подтверждающий документ",
+        _ => "Добавить миграционный документ"
+    };
+    private static string DocumentDescription(DocumentCategory category) => category switch
+    {
+        DocumentCategory.Identity => "Для установления личности. Загранпаспорт РФ допускается порядком приёма в вуз; для иностранцев и лиц без гражданства предусмотрены свои виды документов.",
+        DocumentCategory.Supporting => "Сведения о рождении, родстве, изменении ФИО и льготах. Их наличие не заменяет документ, удостоверяющий личность обычного абитуриента.",
+        DocumentCategory.Migration => "Подтверждают миграционный статус и право проживания. ВНЖ лица без гражданства относится к разделу удостоверений личности.",
+        _ => "Старые записи сохранены без изменений. Уточните назначение другого документа или категорию владельца ВНЖ перед сохранением карточки."
+    };
+    private static string Today => DateTime.Today.ToString("yyyy-MM-dd");
+    private int MinEducationYear => Math.Max(1900, Student.BirthDate.Year);
+    private DateTime? BirthDate
+    {
+        get => Student.BirthDate == default ? null : Student.BirthDate;
+        set => Student.BirthDate = value ?? default;
+    }
+    private void AddEducation() => Student.PreviousEducations.Add(new PreviousEducation
+        { Id = Guid.NewGuid(), GraduationYear = DateTime.Today.Year, Level = "Среднее общее", DocumentType = "Аттестат" });
+    private void ToggleBenefit(BenefitCategory category, bool selected)
+    {
+        Student.Benefits.RemoveAll(b => b.Id == category.Id);
+        if (selected) Student.Benefits.Add(new BenefitCategory { Id = category.Id, Name = category.Name });
+    }
+}

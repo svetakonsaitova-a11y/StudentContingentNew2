@@ -1,0 +1,12 @@
+  StudentContingent.Domain -> /workspace/work/updated/StudentContingent/StudentContingent.Domain/bin/Debug/net10.0/StudentContingent.Domain.dll
+  StudentContingent.Infrastructure -> /workspace/work/updated/StudentContingent/StudentContingent.Infrastructure/bin/Debug/net10.0/StudentContingent.Infrastructure.dll
+  StudentContingent.Front -> /workspace/work/updated/StudentContingent/StudentContingent.Front/bin/Debug/net10.0/StudentContingent.Front.dll
+  StudentContingent.Front (Blazor output) -> /workspace/work/updated/StudentContingent/StudentContingent.Front/bin/Debug/net10.0/wwwroot
+  StudentContingent.API -> /workspace/work/updated/StudentContingent/StudentContingent.API/bin/Debug/net10.0/StudentContingent.API.dll
+  StudentContingent.Tests -> /workspace/work/updated/StudentContingent/StudentContingent.Tests/bin/Debug/net10.0/StudentContingent.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.11

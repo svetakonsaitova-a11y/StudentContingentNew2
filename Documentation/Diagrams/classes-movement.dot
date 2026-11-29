@@ -1,0 +1,16 @@
+digraph G {
+    graph [rankdir=TB, bgcolor="white", pad="0.15", nodesep="0.35", ranksep="0.55"];
+    node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#F5F8FC", color="#45638A", margin="0.12,0.10"];
+    edge [fontname="DejaVu Sans", fontsize=9, color="#45638A", arrowsize=0.65];
+    node [shape=plain, style="", margin=0];
+S [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>Student</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">LastName, FirstName: string</TD></TR><TR><TD ALIGN="LEFT">Status: StudentStatus</TD></TR><TR><TD ALIGN="LEFT">FundingBasis: FundingBasis</TD></TR><TR><TD ALIGN="LEFT">IsTargeted: bool</TD></TR><TR><TD ALIGN="LEFT">StudyGroupId: Guid?</TD></TR><TR><TD ALIGN="LEFT">LastMovementDate: DateTime?</TD></TR><TR><TD ALIGN="LEFT">MovementSequence: int</TD></TR><HR/><TR><TD ALIGN="LEFT">+ CanApply(type): bool</TD></TR><TR><TD ALIGN="LEFT">+ Apply(movement, targetGroup?, today?)</TD></TR></TABLE>>];
+O [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>Order</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">Number, OrderType, SignedBy: string</TD></TR><TR><TD ALIGN="LEFT">Date: DateTime</TD></TR><TR><TD ALIGN="LEFT">Year: int {derived}</TD></TR></TABLE>>];
+M [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>MovementEvent</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, StudentId, OrderId: Guid</TD></TR><TR><TD ALIGN="LEFT">EventType: MovementType</TD></TR><TR><TD ALIGN="LEFT">EffectiveDate: DateTime</TD></TR><TR><TD ALIGN="LEFT">SequenceNumber: int</TD></TR><TR><TD ALIGN="LEFT">PreviousStatus, NewStatus: StudentStatus</TD></TR><TR><TD ALIGN="LEFT">FromGroupId, ToGroupId: Guid?</TD></TR><TR><TD ALIGN="LEFT">PreviousFundingBasis, NewFundingBasis: FundingBasis?</TD></TR><TR><TD ALIGN="LEFT">PreviousIsTargeted, NewIsTargeted: bool?</TD></TR></TABLE>>];
+G [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>StudyGroup</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">учебная группа</TD></TR></TABLE>>];
+ {rank=same; S; O;}
+ S -> M [dir=none, taillabel="1", headlabel="0..*"];
+ O -> M [dir=none, taillabel="1", headlabel="0..*"];
+ M -> G [dir=none, taillabel="0..*", headlabel="0..1", label="FromGroup"];
+ M -> G [dir=none, taillabel="0..*", headlabel="0..1", label="ToGroup"];
+ 
+    }

@@ -1,0 +1,14 @@
+digraph G {
+    graph [rankdir=TB, bgcolor="white", pad="0.15", nodesep="0.35", ranksep="0.55"];
+    node [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#F5F8FC", color="#45638A", margin="0.12,0.10"];
+    edge [fontname="DejaVu Sans", fontsize=9, color="#45638A", arrowsize=0.65];
+    node [shape=plain, style="", margin=0];
+D [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>Department</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">Name, ShortName, Type: string</TD></TR></TABLE>>];
+P [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>StudyProgram</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, DepartmentId: Guid</TD></TR><TR><TD ALIGN="LEFT">Code, Name, Profile: string</TD></TR><TR><TD ALIGN="LEFT">Level, StudyForm: string</TD></TR><TR><TD ALIGN="LEFT">DurationYears: double</TD></TR></TABLE>>];
+G [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>StudyGroup</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id, StudyProgramId: Guid</TD></TR><TR><TD ALIGN="LEFT">Number: string</TD></TR><TR><TD ALIGN="LEFT">Course, EnrollmentYear: int</TD></TR><TR><TD ALIGN="LEFT">CuratorUserId: Guid?</TD></TR></TABLE>>];
+S [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEBFF"><B>Student</B></TD></TR><HR/><TR><TD ALIGN="LEFT">Id: Guid</TD></TR><TR><TD ALIGN="LEFT">Status: StudentStatus</TD></TR><TR><TD ALIGN="LEFT">FundingBasis: FundingBasis</TD></TR><TR><TD ALIGN="LEFT">IsTargeted: bool</TD></TR><TR><TD ALIGN="LEFT">StudyGroupId: Guid?</TD></TR></TABLE>>];
+ D -> P [dir=none, taillabel="1", headlabel="0..*"];
+ P -> G [dir=none, taillabel="1", headlabel="0..*"];
+ G -> S [dir=none, taillabel="0..1", headlabel="0..*"];
+ 
+    }

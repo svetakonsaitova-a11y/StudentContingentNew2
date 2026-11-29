@@ -1,0 +1,16 @@
+digraph G { graph [rankdir=LR,bgcolor="white",pad="0.2",nodesep="0.3",ranksep="0.45"];
+    node [fontname="DejaVu Sans",fontsize=12,shape=box,style="rounded,filled",fillcolor="#F0F5FC",color="#45638A",margin="0.15"];
+    edge [fontname="DejaVu Sans",fontsize=10,color="#45638A"]; 
+ node [shape=tab,style=filled];
+ root [label="«package»\nВозможности модуля",fillcolor="#DCEBFF"];
+ cards [label="«package»\nКарточки студентов"];
+ refs [label="«package»\nНормативные справочники"];
+ moves [label="«package»\nДвижение контингента"];
+ views [label="«package»\nПоиск и представление данных"];
+ c [label="«package»\nСоздать, открыть, исправить;\nконтакты, документы, образование;\nудалить черновую карточку"];
+ r [label="«package»\nПодразделения, программы,\nльготы, академические группы"];
+ m [label="«package»\nПриказы и события;\nодиночное и пакетное проведение;\nпроверка правил и история"];
+ v [label="«package»\nФильтры и поиск по зачётке;\nсостав группы;\nсводка по программе"];
+ root -> cards [arrowhead=none]; root -> refs [arrowhead=none]; root -> moves [arrowhead=none]; root -> views [arrowhead=none];
+ cards -> c [arrowhead=none]; refs -> r [arrowhead=none]; moves -> m [arrowhead=none]; views -> v [arrowhead=none];
+  }

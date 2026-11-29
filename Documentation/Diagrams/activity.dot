@@ -1,0 +1,19 @@
+digraph G { graph [rankdir=TB,bgcolor="white",pad="0.2",nodesep="0.3",ranksep="0.45"];
+    node [fontname="DejaVu Sans",fontsize=12,shape=box,style="rounded,filled",fillcolor="#F0F5FC",color="#45638A",margin="0.15"];
+    edge [fontname="DejaVu Sans",fontsize=10,color="#45638A"]; 
+ start [shape=circle,label="",width=0.18,style=filled,fillcolor="#172E4A"];
+ a [label="Открыть карточку студента"];
+ b [label="Выбрать событие, приказ, дату\nи требуемую целевую группу"];
+ c [label="Отправить POST в API"];
+ d [shape=diamond,label="Данные, ссылки и\nпереход допустимы?",style=filled];
+ e [label="Показать ошибку;\nоставить данные без изменений"];
+ f [label="Student.Apply: изменить состояние;\nсформировать снимок события"];
+ g [label="Сохранить карточку и событие\nодним SaveChangesAsync"];
+ h [shape=diamond,label="Сохранение\nуспешно?",style=filled];
+ i [label="Откатить транзакцию;\nсбросить ChangeTracker"];
+ j [label="Загрузить новую карточку\nи историю в интерфейс"];
+ end [shape=doublecircle,label="",width=0.18,style=filled,fillcolor="#172E4A"];
+ start -> a -> b -> c -> d; d -> e [label="[нет]"]; e -> b;
+ d -> f [label="[да]"]; f -> g -> h; h -> i [label="[нет]"]; i -> e;
+ h -> j [label="[да]"]; j -> end;
+  }

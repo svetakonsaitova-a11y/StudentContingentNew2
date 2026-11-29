@@ -1,0 +1,3 @@
+PASS shared phone/book constants preserve masks and limits, including representative phone
+PASS unified document rule table preserves category choices and required/optional series
+PASS no JavaScript errors; draft discarded, saved student data untouched

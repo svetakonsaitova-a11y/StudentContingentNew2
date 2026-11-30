@@ -1,6 +1,6 @@
 namespace StudentContingent.Domain.Model;
 
-// статус студента
+//статус студента
 public enum StudentStatus
 {
     NotEnrolled,     // не зачислен
@@ -10,7 +10,7 @@ public enum StudentStatus
     Graduated        // выпускник
 }
 
-// тип события движения контингента
+//тип события движения контингента
 public enum MovementType
 {
     Enrollment,       // зачисление
@@ -24,14 +24,14 @@ public enum MovementType
     FundingChange     // изменение финансирования или целевого характера обучения
 }
 
-// основа обучения
+//основа обучения
 public enum FundingBasis
 {
     Budget,     // бюджет
     Contract    // договор; целевое обучение учитывается отдельным признаком
 }
 
-// вид контакта
+//вид контакта
 public enum ContactType
 {
     Phone,

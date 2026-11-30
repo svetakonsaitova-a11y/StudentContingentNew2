@@ -4,8 +4,7 @@ using StudentContingent.Domain.Model;
 using StudentContingent.Infrastructure.Data;
 using StudentContingent.Infrastructure.Repository;
 
-// При явно выбранном SQL Server тесты используют одну отдельную тестовую БД,
-// поэтому выполняются по очереди. По умолчанию каждый TestHelper создаёт свою SQLite в памяти.
+//последовательный запуск тестов
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace StudentContingent.Tests;
@@ -13,6 +12,7 @@ namespace StudentContingent.Tests;
 public class TestHelper : IDisposable
 {
     private readonly Context _context;
+    private readonly Dictionary<MovementType, Guid> _orderIds = new();
 
     public Guid GroupAId { get; }
     public Guid GroupBId { get; }
@@ -21,8 +21,7 @@ public class TestHelper : IDisposable
 
     public TestHelper()
     {
-        // По умолчанию каждый тест использует отдельную SQLite в памяти.
-        // SQL Server включается только явной строкой отдельной тестовой БД.
+        //изолированная тестовая база
         var connectionString = Environment.GetEnvironmentVariable("STUDENTCONTINGENT_TEST_SQLSERVER");
         var builder = new DbContextOptionsBuilder<Context>();
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -36,7 +35,7 @@ public class TestHelper : IDisposable
 
         _context = new Context(contextOptions);
 
-        // пересоздаём базу перед каждым тестом
+        //пересоздаём базу перед каждым тестом
         _context.Database.EnsureDeleted();
         _context.Database.EnsureCreated();
 
@@ -62,13 +61,12 @@ public class TestHelper : IDisposable
         {
             Number = "15-ст",
             Date = new DateTime(2026, 9, 1),
-            OrderType = "О движении контингента",
+            OrderType = "О зачислении",
             SignedBy = "Ректор"
         };
         var benefit = new BenefitCategory { Name = "Сирота", Description = "Дети-сироты и оставшиеся без попечения родителей" };
 
-        //значение идентификатора явно не задаем
-        //используем для идентификации уникальный номер зачётной книжки
+        //тестовая карточка студента
         var student = new Student
         {
             LastName = "Иванов",
@@ -86,14 +84,20 @@ public class TestHelper : IDisposable
         student.AddContact(new ContactInfo { Type = ContactType.Email, Value = "ivanov@example.ru" });
 
         _context.AddRange(student, groupB, order, benefit);
+        var typedOrders = Enum.GetValues<MovementType>().Where(t => t != MovementType.Enrollment)
+            .ToDictionary(t => t, t => new Order { Number = $"15-{t}", Date = order.Date,
+                OrderType = OrderRules.TypeFor(t), SignedBy = "Ректор" });
+        _context.Orders.AddRange(typedOrders.Values);
         _context.SaveChanges();
 
         GroupAId = groupA.Id;
         GroupBId = groupB.Id;
         OrderId = order.Id;
+        _orderIds[MovementType.Enrollment] = order.Id;
+        foreach (var pair in typedOrders) _orderIds[pair.Key] = pair.Value.Id;
         BenefitId = benefit.Id;
 
-        //Запрещаем отслеживание (разрываем связи с БД)
+        //очистка отслеживаемых сущностей
         _context.ChangeTracker.Clear();
     }
 
@@ -125,7 +129,7 @@ public class TestHelper : IDisposable
         }
     }
 
-    // заготовка новой карточки
+    //заготовка новой карточки
     public static Student NewStudent(string lastName, string recordBookNumber)
     {
         return new Student
@@ -140,13 +144,13 @@ public class TestHelper : IDisposable
         };
     }
 
-    // заготовка события по тестовому приказу
+    //заготовка события по тестовому приказу
     public MovementEvent Movement(Guid studentId, MovementType type, Guid? toGroupId = null)
     {
         return new MovementEvent
         {
             StudentId = studentId,
-            OrderId = OrderId,
+            OrderId = _orderIds[type],
             EventType = type,
             EffectiveDate = new DateTime(2026, 10, 1),
             ToGroupId = toGroupId

@@ -2,7 +2,7 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.API.Models;
 
-// что присылает клиент для проведения события. статусы до/после считает модель
+//запрос на проведение события
 public class MovementRequest
 {
     public Guid OrderId { get; set; }
@@ -13,7 +13,7 @@ public class MovementRequest
     public bool? NewIsTargeted { get; set; }
 }
 
-// одна строка приказа (событие для одного студента)
+//одна строка приказа (событие для одного студента)
 public class OrderMovementRequest
 {
     public Guid StudentId { get; set; }

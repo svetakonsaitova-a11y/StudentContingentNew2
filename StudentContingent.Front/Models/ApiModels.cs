@@ -2,7 +2,7 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.Front.Models;
 
-// такие же классы, как в API (клиент не ссылается на проект API)
+//модели запросов интерфейса
 public class MovementRequest
 {
     public Guid OrderId { get; set; }

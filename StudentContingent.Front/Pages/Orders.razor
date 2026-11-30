@@ -75,15 +75,12 @@
         </div>
         <label>
             Тип приказа
-            <input required maxlength="100" @bind="newOrder.OrderType" list="order-types" />
-            <datalist id="order-types">
-                <option value="О зачислении"></option>
-                <option value="О переводе"></option>
-                <option value="О предоставлении академического отпуска"></option>
-                <option value="Об отчислении"></option>
-                <option value="О восстановлении"></option>
-                <option value="О выпуске"></option>
-            </datalist>
+            <select required aria-label="Тип приказа" @bind="newOrder.OrderType">
+                <option value="">— выберите —</option>
+                @foreach (var type in OrderRules.Types) { <option value="@type">@type</option> }
+            </select>
+            @if (!string.IsNullOrEmpty(newOrder.OrderType) && OrderRules.KnownType(newOrder.OrderType) == null)
+            { <small>Старое название «@newOrder.OrderType» не определяет событие. Выберите подходящий тип явно.</small> }
         </label>
         <label>Подписал<input required maxlength="200" @bind="newOrder.SignedBy" placeholder="Ректор" /></label>
         <div>
@@ -173,7 +170,7 @@
             }
             editingId = order.Id;
             newOrder = new Order { Id = order.Id, Number = order.Number, Date = order.Date,
-                OrderType = order.OrderType, SignedBy = order.SignedBy };
+                OrderType = OrderRules.KnownType(order.OrderType) ?? order.OrderType, SignedBy = order.SignedBy };
         }
         catch (Exception ex) { error = Labels.Error(ex); }
         finally { busy = false; }

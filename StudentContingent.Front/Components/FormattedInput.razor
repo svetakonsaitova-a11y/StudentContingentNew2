@@ -12,8 +12,7 @@
     [Parameter] public string? Hint { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
 
-    // Старый отформатированный телефон показываем цифрами. Некорректные старые
-    // значения не скрываем и не исправляем автоматически при открытии карточки.
+    //отображение сохранённого значения
     private string DisplayValue => Format == "phone" && System.Text.RegularExpressions.Regex.IsMatch(Value ?? "", @"\A\+?[0-9 ()\-\u00a0]+\z")
         ? FieldRules.Digits(Value) : Value ?? "";
 
@@ -29,8 +28,8 @@
                 "programcode" => 6,
                 _ => MaxLength
             };
-            // Отказываем во вводе лишнего символа целиком: вставка в середину
-            // заполненного номера не должна незаметно обрезать его конец.
+            //отказываем во вводе лишнего символа целиком: вставка в середину
+            //заполненного номера не должна незаметно обрезать его конец.
             if (digits.Length > limit) return Task.CompletedTask;
             clean = Format == "recordbook" ? FieldRules.FormatRecordBookInput(digits)
                 : Format == "programcode" ? FieldRules.FormatProgramCodeInput(digits) : digits;

@@ -1,6 +1,6 @@
 namespace StudentContingent.Domain.Model;
 
-// образование до поступления (школа, колледж и т.д.)
+//образование до поступления (школа, колледж и т.д.)
 public class PreviousEducation : IEntity
 {
     public Guid Id { get; set; }

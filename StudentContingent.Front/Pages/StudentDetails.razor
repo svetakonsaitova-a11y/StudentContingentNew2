@@ -88,12 +88,14 @@ else
                         Приказ-основание
                         <select aria-label="Приказ-основание" @bind="orderId">
                             <option value="">— выберите —</option>
-                            @foreach (var order in orders)
+                            @foreach (var order in MatchingOrders)
                             {
-                                <option value="@order.Id">№ @order.Number от @order.Date.ToString("dd.MM.yyyy")</option>
+                                <option value="@order.Id">№ @order.Number от @order.Date.ToString("dd.MM.yyyy") — @order.OrderType</option>
                             }
                         </select>
                     </label>
+                    @if (!MatchingOrders.Any())
+                    { <p class="muted">Для этого события подходящих приказов нет. Зарегистрируйте <a href="orders">приказ</a> типа «@OrderRules.TypeFor(movementType)».</p> }
                     <label>Дата вступления в силу<input type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="effectiveDate" /></label>
                     @if (Student.RequiresTargetGroup(movementType))
                     {
@@ -116,7 +118,7 @@ else
                         <label><input type="checkbox" @bind="newIsTargeted" /> Целевое обучение после изменения</label>
                     }
                     <div>
-                        <button class="primary" @onclick="ApplyAsync" disabled="@busy">Провести</button>
+                        <button class="primary" @onclick="ApplyAsync" disabled="@(busy || !MatchingOrders.Any())">Провести</button>
                     </div>
                     <p class="muted">Список событий построен по правилам доменной модели: показаны только допустимые для текущего статуса.</p>
                 </div>
@@ -156,7 +158,10 @@ else
                             @if (movement.EventType == MovementType.FundingChange)
                             { <div class="muted">@Labels.Of(movement.PreviousFundingBasis) → @Labels.Of(movement.NewFundingBasis); целевое: @Labels.YesNo(movement.PreviousIsTargeted) → @Labels.YesNo(movement.NewIsTargeted)</div> }
                             </td>
-                            <td>№ @(movement.Order?.Number)</td>
+                            <td>№ @(movement.Order?.Number)<div class="muted">@(movement.Order?.OrderType)</div>
+                            @if (movement.Order != null && !OrderRules.CanApply(movement.Order.OrderType, movement.EventType))
+                            { <div class="field-error">Основание требует проверки: тип приказа не соответствует событию или не определён.</div> }
+                            </td>
                             <td>@(movement.FromGroup?.Number ?? "—") → @(movement.ToGroup?.Number ?? "—")</td>
                             <td>@Labels.Of(movement.PreviousStatus) → @Labels.Of(movement.NewStatus)</td>
                         </tr>
@@ -196,6 +201,7 @@ else
     private List<Order> orders = new();
     private List<StudyGroup> groups = new();
     private List<MovementType> allowed = new();
+    private IEnumerable<Order> MatchingOrders => orders.Where(o => OrderRules.CanApply(o.OrderType, movementType));
 
     private MovementType movementType;
     private string orderId = string.Empty;
@@ -225,12 +231,13 @@ else
             benefits = await Api.GetBenefitsAsync();
             newFundingBasis = student.FundingBasis;
             newIsTargeted = student.IsTargeted;
-            // показываем только события, допустимые по правилам модели (Student.CanApply)
+            //допустимые события для статуса
             allowed = Enum.GetValues<MovementType>().Where(student.CanApply).ToList();
             if (!allowed.Contains(movementType) && allowed.Count > 0)
             {
                 movementType = allowed[0];
             }
+            if (!MatchingOrders.Any(o => o.Id.ToString() == orderId)) orderId = string.Empty;
             loadError = null;
         }
         catch (Exception ex)
@@ -239,12 +246,13 @@ else
         }
     }
 
-    // выбор события в списке
+    //выбор события в списке
     private void OnMovementTypeChanged(ChangeEventArgs e)
     {
         if (Enum.TryParse<MovementType>(e.Value?.ToString(), out var selected))
         {
             movementType = selected;
+            orderId = string.Empty;
             toGroupId = string.Empty;
             error = null;
         }

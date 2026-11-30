@@ -31,7 +31,7 @@ public class OrderRepository
     public async Task AddAsync(Order order)
     {
         EntityValidation.ValidateOrder(order);
-        // номер приказа не повторяется в пределах года
+        //номер приказа не повторяется в пределах года
         var numberTaken = await _context.Orders
             .AnyAsync(o => o.Number == order.Number && o.Date.Year == order.Date.Year);
         if (numberTaken)
@@ -39,7 +39,7 @@ public class OrderRepository
             throw new InvalidOperationException($"Приказ № {order.Number} за {order.Date.Year} год уже зарегистрирован.");
         }
 
-        // события появятся при проведении приказа
+        //события появятся при проведении приказа
         order.MovementEvents.Clear();
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
@@ -69,7 +69,7 @@ public class OrderRepository
         {
             return false;
         }
-        // проведённый приказ удалять нельзя
+        //проведённый приказ удалять нельзя
         if (await _context.MovementEvents.AnyAsync(m => m.OrderId == id))
         {
             throw new InvalidOperationException("Приказ нельзя удалить: по нему уже проведены события движения.");

@@ -4,7 +4,7 @@ using StudentContingent.Infrastructure.Data;
 
 namespace StudentContingent.Infrastructure.Repository;
 
-// общий репозиторий для простых справочников (подразделения, программы, льготы)
+//общий репозиторий для простых справочников (подразделения, программы, льготы)
 public class ReferenceRepository<T> where T : class, IEntity
 {
     private readonly Context _context;
@@ -55,8 +55,7 @@ public class ReferenceRepository<T> where T : class, IEntity
             return false;
         }
 
-        // Связующая таблица многие-ко-многим имеет каскадные FK.
-        // Не допускаем незаметного снятия льготы со студентов при удалении категории.
+        //проверка использования льготы
         if (entity is BenefitCategory && await _context.Students.AnyAsync(s => s.Benefits.Any(b => b.Id == id)))
             throw new InvalidOperationException("Категория используется в карточках студентов. Сначала уберите её из карточек; удалить используемую категорию нельзя.");
 
@@ -65,7 +64,7 @@ public class ReferenceRepository<T> where T : class, IEntity
         {
             await _context.SaveChangesAsync();
         }
-        // на запись ссылаются другие таблицы
+        //на запись ссылаются другие таблицы
         catch (DbUpdateException)
         {
             _context.ChangeTracker.Clear();

@@ -5,7 +5,7 @@ using StudentContingent.Infrastructure.Repository;
 
 namespace StudentContingent.API.Controllers;
 
-// общий CRUD для справочников, ниже три контроллера-наследника
+//общие операции справочников
 [ApiController]
 public abstract class ReferenceController<T, TRequest> : ControllerBase
     where T : class, IEntity

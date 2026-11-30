@@ -1,6 +1,6 @@
 namespace StudentContingent.Domain.Model;
 
-// приказ - основание для любого изменения статуса студента
+//приказ - основание для любого изменения статуса студента
 public class Order : IEntity
 {
     public Guid Id { get; set; }

@@ -60,7 +60,7 @@ public class OrdersController : ControllerBase
         return await _orders.DeleteAsync(id) ? NoContent() : NotFound();
     }
 
-    // проведение приказа сразу для нескольких студентов (всё или ничего)
+    //пакетное проведение приказа
     [HttpPost("{id:guid}/movements")]
     public async Task<IActionResult> ApplyMovements(Guid id, List<OrderMovementRequest> requests)
     {

@@ -16,7 +16,7 @@ public class StudentsController : ControllerBase
         _repository = repository;
     }
 
-    // поиск и фильтрация
+    //поиск и фильтрация
     [HttpGet]
     public async Task<ActionResult<List<Student>>> Search([FromQuery] StudentFilter filter)
     {
@@ -51,7 +51,7 @@ public class StudentsController : ControllerBase
         return await _repository.GetHistoryAsync(id);
     }
 
-    // сводка
+    //сводка
     [HttpGet("summary")]
     public async Task<ActionResult<List<ContingentSummaryRow>>> GetSummary([FromQuery] Guid? studyProgramId)
     {
@@ -83,7 +83,7 @@ public class StudentsController : ControllerBase
         return await _repository.DeleteAsync(id) ? NoContent() : NotFound();
     }
 
-    // проведение события по приказу
+    //проведение события по приказу
     [HttpPost("{id:guid}/movements")]
     public async Task<IActionResult> ApplyMovement(Guid id, MovementRequest request)
     {

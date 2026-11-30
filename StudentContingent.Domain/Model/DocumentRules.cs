@@ -2,8 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace StudentContingent.Domain.Model;
 
-// Форматы реквизитов для учёта в карточке, а не решение о юридической
-// допустимости документа для поступления или проверка его подлинности.
+//правила реквизитов документов
 public static class DocumentRules
 {
     public const string RussianPassport = "Паспорт РФ";
@@ -24,8 +23,7 @@ public static class DocumentRules
     public const string OtherSupportingPrefix = "Другой подтверждающий документ: ";
     public const string OtherMigrationPrefix = "Другой миграционный документ: ";
     private static readonly string[] OtherPrefixes = { OtherIdentityPrefix, OtherSupportingPrefix, OtherMigrationPrefix, OtherPrefix };
-    // Единый справочник: вид, назначение, обязательность серии, длины цифровых реквизитов.
-    // null означает, что реквизит не ограничен фиксированным количеством цифр.
+    //виды документов и форматы реквизитов
     private sealed record DocumentRule(string Type, DocumentCategory Category, bool RequiresSeries,
         int? SeriesDigits = null, int? NumberDigits = null);
 

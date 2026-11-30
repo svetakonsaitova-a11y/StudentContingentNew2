@@ -1,6 +1,6 @@
 namespace StudentContingent.Domain.Model;
 
-// льготная категория, со студентами связь многие ко многим
+//льготная категория, со студентами связь многие ко многим
 public class BenefitCategory : IEntity
 {
     public Guid Id { get; set; }

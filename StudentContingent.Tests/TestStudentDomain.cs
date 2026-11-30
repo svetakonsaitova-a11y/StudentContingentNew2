@@ -2,10 +2,10 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.Tests;
 
-// проверка правил модели, без базы данных
+//проверка правил модели, без базы данных
 public class TestStudentDomain
 {
-    // статус + событие -> можно или нельзя
+    //статус + событие -> можно или нельзя
     [Theory]
     [InlineData(StudentStatus.NotEnrolled, MovementType.Enrollment, true)]
     [InlineData(StudentStatus.NotEnrolled, MovementType.GroupTransfer, false)]
@@ -27,15 +27,16 @@ public class TestStudentDomain
     [Fact]
     public void TestApplyGroupTransfer()
     {
-        var groupA = Guid.NewGuid();
-        var groupB = Guid.NewGuid();
-        var student = new Student { Id = Guid.NewGuid(), Status = StudentStatus.Studying, StudyGroupId = groupA };
-        var movement = new MovementEvent { EffectiveDate = new DateTime(2026, 10, 1), EventType = MovementType.GroupTransfer, ToGroupId = groupB };
+        var programId = Guid.NewGuid();
+        var groupA = new StudyGroup { Id = Guid.NewGuid(), Course = 2, StudyProgramId = programId };
+        var groupB = new StudyGroup { Id = Guid.NewGuid(), Course = 2, StudyProgramId = programId };
+        var student = new Student { Id = Guid.NewGuid(), Status = StudentStatus.Studying, StudyGroupId = groupA.Id, StudyGroup = groupA };
+        var movement = new MovementEvent { EffectiveDate = new DateTime(2026, 10, 1), EventType = MovementType.GroupTransfer, ToGroupId = groupB.Id };
 
-        student.Apply(movement);
+        student.Apply(movement, groupB);
 
-        Assert.Equal(groupB, student.StudyGroupId);
-        Assert.Equal(groupA, movement.FromGroupId);
+        Assert.Equal(groupB.Id, student.StudyGroupId);
+        Assert.Equal(groupA.Id, movement.FromGroupId);
         Assert.Equal(student.Id, movement.StudentId);
         Assert.Single(student.MovementEvents);
     }

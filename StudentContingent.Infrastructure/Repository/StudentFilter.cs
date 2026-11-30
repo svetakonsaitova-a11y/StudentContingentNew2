@@ -2,7 +2,7 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.Infrastructure.Repository;
 
-// условия поиска, пустые поля не учитываются
+//условия поиска, пустые поля не учитываются
 public class StudentFilter
 {
     public string? LastName { get; set; }
@@ -14,7 +14,7 @@ public class StudentFilter
     public FundingBasis? FundingBasis { get; set; }
 }
 
-// строка сводки по контингенту
+//строка сводки по контингенту
 public class ContingentSummaryRow
 {
     public int? Course { get; set; }

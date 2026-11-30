@@ -3,7 +3,7 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.Infrastructure.Data;
 
-// контекст бд. Строка подключения приходит через конструктор (из Program.cs или TestHelper)
+//контекст базы данных
 public class Context : DbContext
 {
     public Context(DbContextOptions<Context> options)
@@ -11,7 +11,7 @@ public class Context : DbContext
     {
     }
 
-    // таблицы
+    //таблицы
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<StudyProgram> StudyPrograms => Set<StudyProgram>();
     public DbSet<StudyGroup> StudyGroups => Set<StudyGroup>();
@@ -24,10 +24,10 @@ public class Context : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<MovementEvent> MovementEvents => Set<MovementEvent>();
 
-    // ручная настройка таблиц и связей
+    //ручная настройка таблиц и связей
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // справочники: запись, на которую есть ссылки, удалить нельзя (Restrict)
+        //запрет удаления используемых записей
         modelBuilder.Entity<Department>(e =>
         {
             e.Property(d => d.Name).HasMaxLength(200);
@@ -62,11 +62,11 @@ public class Context : DbContext
             e.Property(s => s.FirstName).HasMaxLength(100);
             e.Property(s => s.MiddleName).HasMaxLength(100);
             e.Property(s => s.RecordBookNumber).HasMaxLength(20);
-            // номер зачётки не должен повторяться
+            //номер зачётки не должен повторяться
             e.HasIndex(s => s.RecordBookNumber).IsUnique();
             e.Property(s => s.MovementSequence).IsConcurrencyToken();
 
-            // enum храним строкой, чтобы в таблице было видно Studying, а не 1
+            //перечисления хранятся строками
             e.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(s => s.FundingBasis).HasConversion<string>().HasMaxLength(20);
 
@@ -75,11 +75,11 @@ public class Context : DbContext
                 .HasForeignKey(s => s.StudyGroupId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // многие ко многим, промежуточную таблицу EF создаст сам
+            //связь многие ко многим
             e.HasMany(s => s.Benefits)
                 .WithMany(b => b.Students);
 
-            // сведения удаляются вместе со студентом (Cascade)
+            //сведения удаляются вместе со студентом (Cascade)
             e.HasMany(s => s.Contacts).WithOne(c => c.Student).HasForeignKey(c => c.StudentId);
             e.HasMany(s => s.IdentityDocuments).WithOne(d => d.Student).HasForeignKey(d => d.StudentId);
             e.HasMany(s => s.PreviousEducations).WithOne(p => p.Student).HasForeignKey(p => p.StudentId);
@@ -118,7 +118,7 @@ public class Context : DbContext
                 .HasForeignKey(m => m.OrderId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // две связи с таблицей групп: "из" и "в"
+            //две связи с таблицей групп: "из" и "в"
             e.HasOne(m => m.FromGroup)
                 .WithMany()
                 .HasForeignKey(m => m.FromGroupId)

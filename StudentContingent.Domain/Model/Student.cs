@@ -1,7 +1,7 @@
 namespace StudentContingent.Domain.Model;
 
-// студент - главный класс модели
-// статус и группа меняются только через apply(по приказу)
+//студент - главный класс модели
+//изменение статуса и группы через приказ
 public class Student : IEntity
 {
     public Guid Id { get; set; }
@@ -11,20 +11,20 @@ public class Student : IEntity
     public DateTime BirthDate { get; set; }
     public string Gender { get; set; } = string.Empty;
     public string Citizenship { get; set; } = string.Empty;
-    // номер зачётки, должен быть уникальным
+    //номер зачётки, должен быть уникальным
     public string RecordBookNumber { get; set; } = string.Empty;
-    // новая карточка всегда "не зачислен"
+    //новая карточка всегда "не зачислен"
     public StudentStatus Status { get; set; } = StudentStatus.NotEnrolled;
     public FundingBasis FundingBasis { get; set; } = FundingBasis.Budget;
     public bool IsTargeted { get; set; }
     public DateTime? LastMovementDate { get; private set; }
     public int MovementSequence { get; private set; }
 
-    // текущая группа (пусто, если студент не учится)
+    //текущая группа студента
     public Guid? StudyGroupId { get; set; }
     public StudyGroup? StudyGroup { get; set; }
 
-    // сведения о студенте
+    //сведения о студенте
     public List<ContactInfo> Contacts { get; set; } = new List<ContactInfo>();
     public List<IdentityDocument> IdentityDocuments { get; set; } = new List<IdentityDocument>();
     public List<PreviousEducation> PreviousEducations { get; set; } = new List<PreviousEducation>();
@@ -32,14 +32,14 @@ public class Student : IEntity
     public List<BenefitCategory> Benefits { get; set; } = new List<BenefitCategory>();
     public List<MovementEvent> MovementEvents { get; set; } = new List<MovementEvent>();
 
-    // ФИО одной строкой, в базу не сохраняется
+    //фио одной строкой
     public string FullName => string.IsNullOrWhiteSpace(MiddleName)
         ? $"{LastName} {FirstName}"
         : $"{LastName} {FirstName} {MiddleName}";
 
     public int ContactCount => Contacts.Count;
 
-    // как AddPhone / RemoveAt / PhoneCount в примере с Person
+    //добавление контакта
     public void AddContact(ContactInfo contact)
     {
         Contacts.Add(contact);
@@ -50,11 +50,11 @@ public class Student : IEntity
         Contacts.RemoveAt(index);
     }
 
-    // можно ли провести событие при текущем статусе
+    //можно ли провести событие при текущем статусе
     public bool CanApply(MovementType type) => GetTargetStatus(Status, type) != null;
 
-    // таблица допустимых переходов статуса
-    // возвращает новый статус или null, если переход запрещён
+    //таблица допустимых переходов статуса
+    //возвращает новый статус или null, если переход запрещён
     public static StudentStatus? GetTargetStatus(StudentStatus current, MovementType type) => (current, type) switch
     {
         (StudentStatus.NotEnrolled, MovementType.Enrollment) => StudentStatus.Studying,
@@ -68,11 +68,11 @@ public class Student : IEntity
         (StudentStatus.Studying, MovementType.Graduation) => StudentStatus.Graduated,
         (StudentStatus.Studying, MovementType.FundingChange) => StudentStatus.Studying,
         (StudentStatus.AcademicLeave, MovementType.FundingChange) => StudentStatus.AcademicLeave,
-        // всё остальное запрещено
+        //всё остальное запрещено
         _ => null
     };
 
-    // для каких событий нужно указать новую группу
+    //для каких событий нужно указать новую группу
     public static bool RequiresTargetGroup(MovementType type) =>
         type is MovementType.Enrollment
             or MovementType.CourseTransfer
@@ -80,7 +80,7 @@ public class Student : IEntity
             or MovementType.ReturnFromLeave
             or MovementType.Reinstatement;
 
-    // проведение события: проверка, запись в историю, смена статуса и группы
+    //проверка и проведение события
     public void Apply(MovementEvent movement, StudyGroup? targetGroup = null, DateTime? today = null)
     {
         ArgumentNullException.ThrowIfNull(movement);
@@ -92,12 +92,12 @@ public class Student : IEntity
         if (LastMovementDate.HasValue && effectiveDate < LastMovementDate.Value.Date)
             throw new InvalidOperationException("Дата события не может предшествовать последнему проведённому событию.");
 
-        // если переход недопустим - исключение, студент не меняется
+        //проверка перехода статуса
         var target = GetTargetStatus(Status, movement.EventType)
             ?? throw new InvalidOperationException(
                 $"Событие {movement.EventType} недопустимо для студента {FullName} со статусом {Status}.");
 
-        // проверяем новую группу (нужна не для всех событий)
+        //проверяем новую группу (нужна не для всех событий)
         Guid? newGroupId = movement.EventType is MovementType.AcademicLeave or MovementType.FundingChange
             ? StudyGroupId : null;
         if (RequiresTargetGroup(movement.EventType))
@@ -122,6 +122,23 @@ public class Student : IEntity
                 throw new InvalidOperationException("Перевод на следующий курс требует группы той же программы на один курс выше.");
         }
 
+        if (movement.EventType == MovementType.GroupTransfer)
+        {
+            if (StudyGroup == null || targetGroup == null
+                || targetGroup.Id != newGroupId
+                || targetGroup.StudyProgramId != StudyGroup.StudyProgramId
+                || targetGroup.Course != StudyGroup.Course)
+                throw new InvalidOperationException("Перевод в другую группу допускается только в пределах того же курса и образовательной программы.");
+        }
+
+        if (movement.EventType == MovementType.Graduation)
+        {
+            var program = StudyGroup?.StudyProgram;
+            if (program == null || !double.IsFinite(program.DurationYears) || program.DurationYears <= 0
+                || StudyGroup!.Course != Math.Ceiling(program.DurationYears))
+                throw new InvalidOperationException("Выпуск допускается только с последнего курса образовательной программы.");
+        }
+
         var newFunding = FundingBasis;
         var newTargeted = IsTargeted;
         if (movement.EventType == MovementType.FundingChange)
@@ -135,7 +152,7 @@ public class Student : IEntity
                 throw new InvalidOperationException("Новые условия финансирования совпадают с текущими.");
         }
 
-        // запоминаем в событии, что было до и что стало после
+        //сохранение состояния до и после события
         movement.StudentId = Id;
         movement.PreviousStatus = Status;
         movement.NewStatus = target;
@@ -148,7 +165,7 @@ public class Student : IEntity
         movement.NewIsTargeted = newTargeted;
         movement.SequenceNumber = MovementSequence + 1;
 
-        // меняем самого студента
+        //меняем самого студента
         Status = target;
         StudyGroupId = newGroupId;
         StudyGroup = targetGroup != null && targetGroup.Id == newGroupId ? targetGroup

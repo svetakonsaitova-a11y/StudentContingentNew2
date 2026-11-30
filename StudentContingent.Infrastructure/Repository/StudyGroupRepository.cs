@@ -40,7 +40,8 @@ public class StudyGroupRepository
     {
         ValidateGroup(group);
         await ValidateProgramAsync(group);
-        // состав группы меняется только приказами
+        await ValidateUniqueAsync(group);
+        //состав группы меняется только приказами
         group.Students.Clear();
         _context.StudyGroups.Add(group);
         await _context.SaveChangesAsync();
@@ -55,6 +56,7 @@ public class StudyGroupRepository
         {
             return false;
         }
+        await ValidateUniqueAsync(group);
         var used = await _context.Students.AnyAsync(s => s.StudyGroupId == group.Id)
             || await _context.MovementEvents.AnyAsync(m => m.FromGroupId == group.Id || m.ToGroupId == group.Id);
         if (used && (existGroup.Course != group.Course || existGroup.StudyProgramId != group.StudyProgramId
@@ -73,7 +75,7 @@ public class StudyGroupRepository
             return false;
         }
 
-        // нельзя удалить группу, где есть студенты или история
+        //нельзя удалить группу, где есть студенты или история
         var isUsed = await _context.Students.AnyAsync(s => s.StudyGroupId == id)
             || await _context.MovementEvents.AnyAsync(m => m.FromGroupId == id || m.ToGroupId == id);
         if (isUsed)
@@ -97,6 +99,14 @@ public class StudyGroupRepository
             ?? throw new InvalidOperationException("Образовательная программа не найдена.");
         if (group.Course > Math.Ceiling(program.DurationYears))
             throw new InvalidOperationException("Курс группы превышает срок обучения по программе.");
+    }
+
+    private async Task ValidateUniqueAsync(StudyGroup group)
+    {
+        if (await _context.StudyGroups.AsNoTracking().AnyAsync(g => g.Id != group.Id
+            && g.Number == group.Number && g.StudyProgramId == group.StudyProgramId
+            && g.Course == group.Course && g.EnrollmentYear == group.EnrollmentYear))
+            throw new InvalidOperationException("Группа с таким номером, программой, курсом и годом набора уже существует.");
     }
 
     private static void ValidateGroup(StudyGroup group)

@@ -5,11 +5,14 @@
 <a href="orders">← К приказам</a>
 <h1>Проведение приказа</h1>
 <p class="subtitle">Выберите студентов и задайте общее событие. При ошибке в любой строке весь пакет отклоняется.</p>
+@if (order != null) { <p>№ @order.Number от @order.Date.ToString("dd.MM.yyyy") — <strong>@order.OrderType</strong></p> }
+@if (allowed.Count == 0 && order != null)
+{ <p class="alert alert-error">Назначение этого старого приказа не определено. Зарегистрируйте приказ с подходящим типом из списка.</p> }
 @if (error != null) { <div class="alert alert-error">@error</div> }
 @if (message != null) { <div class="alert alert-ok">@message</div> }
 <div class="card form">
     <label>Событие<select aria-label="Событие" @bind="eventType">
-        @foreach (var type in Enum.GetValues<MovementType>()) { <option value="@type">@Labels.Of(type)</option> }
+        @foreach (var type in allowed) { <option value="@type">@Labels.Of(type)</option> }
     </select></label>
     <label>Дата вступления в силу<input type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" @bind="effectiveDate" /></label>
     @if (Student.RequiresTargetGroup(eventType))
@@ -33,13 +36,15 @@
                 <td>@student.FullName · @student.RecordBookNumber</td><td>@Labels.Of(student.Status)</td></tr>
         }
     </tbody></table>
-    <div><button class="primary" @onclick="ApplyAsync" disabled="@busy">Провести для выбранных (@selected.Count)</button></div>
+    <div><button class="primary" @onclick="ApplyAsync" disabled="@(busy || allowed.Count == 0)">Провести для выбранных (@selected.Count)</button></div>
 </div>
 
 @code {
     [Parameter] public Guid Id { get; set; }
     private List<Student> students = new();
     private List<StudyGroup> groups = new();
+    private Order? order;
+    private IReadOnlyList<MovementType> allowed = Array.Empty<MovementType>();
     private HashSet<Guid> selected = new();
     private MovementType eventType;
     private DateTime effectiveDate = DateTime.Today;
@@ -50,13 +55,21 @@
     protected override async Task OnParametersSetAsync() => await LoadAsync();
     private async Task LoadAsync()
     {
-        try { students = await Api.GetStudentsAsync(null, null, null); groups = await Api.GetGroupsAsync(); }
+        try
+        {
+            order = await Api.GetOrderAsync(Id);
+            allowed = OrderRules.EventsFor(order.OrderType);
+            if (allowed.Count > 0 && !allowed.Contains(eventType)) eventType = allowed[0];
+            students = await Api.GetStudentsAsync(null, null, null);
+            groups = await Api.GetGroupsAsync();
+        }
         catch (Exception ex) { error = Labels.Error(ex); }
     }
     private void Select(Guid id, bool value) { if (value) selected.Add(id); else selected.Remove(id); }
     private async Task ApplyAsync()
     {
         error = message = null;
+        if (!allowed.Contains(eventType)) { error = "Тип приказа не допускает это событие."; return; }
         if (selected.Count == 0) { error = "Выберите хотя бы одного студента."; return; }
         Guid? target = null;
         if (Student.RequiresTargetGroup(eventType))

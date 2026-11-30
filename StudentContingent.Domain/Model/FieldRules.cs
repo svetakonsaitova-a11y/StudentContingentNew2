@@ -2,8 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace StudentContingent.Domain.Model;
 
-// Общие форматы для интерфейса и серверной проверки. Это правила учебного модуля,
-// а не проверка подлинности документов или существования телефонного номера.
+//общие форматы полей
 public static class FieldRules
 {
     public const int PhoneLength = 11;
@@ -13,7 +12,7 @@ public static class FieldRules
     public static string FormatRecordBookInput(string? value)
     {
         var digits = Digits(value);
-        // Не обрезаем уже сохранённое значение при первом отображении.
+        //не обрезаем уже сохранённое значение при первом отображении.
         return digits.Length > 2 ? digits[..2] + "-" + digits[2..] : digits;
     }
 

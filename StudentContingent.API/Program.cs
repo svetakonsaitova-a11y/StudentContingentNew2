@@ -6,26 +6,26 @@ using StudentContingent.Infrastructure.Repository;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// контроллеры + фильтр, который превращает ошибки в ответы 400/404/409
+//контроллеры и обработка ошибок
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<DomainExceptionFilter>();
-        // чтобы навигационные свойства не считались обязательными в JSON
+        //чтобы навигационные свойства не считались обязательными в JSON
         options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
     })
     .AddJsonOptions(options =>
     {
-        // не зацикливаться на ссылках группа -> студент -> группа
+        //не зацикливаться на ссылках группа -> студент -> группа
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-        // enum в JSON словами
+        //enum в JSON словами
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
     });
 
-// swagger
+//swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// подключение к бд, строка database из appsettings.json
+//подключение к бд, строка database из appsettings.json
 builder.Services.AddDbContext<Context>((services, options) =>
 {
     var config = services.GetRequiredService<IConfiguration>();
@@ -37,13 +37,13 @@ builder.Services.AddDbContext<Context>((services, options) =>
         options.UseSqlServer(connection);
 });
 
-// репозитории
+//репозитории
 builder.Services.AddScoped<StudentRepository>();
 builder.Services.AddScoped<StudyGroupRepository>();
 builder.Services.AddScoped<OrderRepository>();
 builder.Services.AddScoped(typeof(ReferenceRepository<>));
 
-// CORS: разрешаем запросы от клиента (адреса в appsettings.json)
+//cors для адресов интерфейса
 var clientOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(options =>
     options.AddPolicy("Client", policy => policy
@@ -63,8 +63,7 @@ app.UseHttpsRedirection();
 
 app.UseCors("Client");
 
-// Учебный прототип: аутентификация и разграничение ролей входят в план развития.
-// Инициализация разрешена только явной настройкой для демонстрационной SQLite-базы.
+//создание sqlite-базы по настройке
 if (app.Configuration["DatabaseProvider"]?.Equals("Sqlite", StringComparison.OrdinalIgnoreCase) == true
     && app.Configuration.GetValue<bool>("InitializeDatabase"))
 {

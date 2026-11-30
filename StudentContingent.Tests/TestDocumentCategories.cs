@@ -40,7 +40,7 @@ public class TestDocumentCategories
         DocumentRules.NormalizeAndValidate(d, birthDate);
         Assert.Equal(DocumentCategory.Supporting, d.Category);
         Assert.Equal("000123", d.Number);
-        // Учёт подтверждающего документа не запрещает карточки детей до 14 лет.
+        //учёт подтверждающего документа не запрещает карточки детей до 14 лет.
         d.IssueDate = DateTime.Today;
         DocumentRules.NormalizeAndValidate(d, DateTime.Today.AddYears(-12));
         Assert.Equal(DocumentCategory.Supporting, d.Category);

@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace StudentContingent.Infrastructure.Migrations
 {
-    /// <inheritdoc />
+    ///<inheritdoc />
     public partial class PreserveHistoryAndFunding : Migration
     {
-        /// <inheritdoc />
+        ///<inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Старое значение Targeted не задаёт источник финансирования. Не угадываем его при переносе.
+            //проверка финансирования перед переносом
             migrationBuilder.Sql(@"IF EXISTS (SELECT 1 FROM [Students] WHERE [FundingBasis] = N'Targeted')
                 THROW 51000, N'Есть записи Targeted. Для них требуется явное сопоставление финансирования; см. README.md, раздел переноса старой базы.', 1;
                 IF EXISTS (SELECT 1 FROM [Orders] GROUP BY [Number], DATEPART(year,[Date]) HAVING COUNT(*) > 1)
@@ -86,8 +86,7 @@ namespace StudentContingent.Infrastructure.Migrations
                 computedColumnSql: "DATEPART(year, [Date])",
                 stored: true);
 
-            // Нумеруем уже существующие события до создания уникального индекса.
-            // Для событий одной даты прежний порядок неизвестен: используем устойчивую сортировку по Id.
+            //нумерация сохранённых событий
             migrationBuilder.Sql(@";WITH numbered AS (
                 SELECT [Id], ROW_NUMBER() OVER (PARTITION BY [StudentId] ORDER BY [EffectiveDate], [Id]) AS n
                 FROM [MovementEvents])
@@ -118,7 +117,7 @@ namespace StudentContingent.Infrastructure.Migrations
                 onDelete: ReferentialAction.Restrict);
         }
 
-        /// <inheritdoc />
+        ///<inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropForeignKey(

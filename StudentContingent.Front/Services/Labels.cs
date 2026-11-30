@@ -2,7 +2,7 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.Front.Services;
 
-// русские подписи для enum и CSS-класс для плашки статуса
+//русские подписи для enum и CSS-класс для плашки статуса
 public static class Labels
 {
     public static string Of(StudentStatus status) => status switch
@@ -50,7 +50,7 @@ public static class Labels
 
     public static string Css(StudentStatus status) => "badge badge-" + status.ToString().ToLowerInvariant();
 
-    // текст ошибки, если API не запущен
+    //текст ошибки, если API не запущен
     public static string Error(Exception ex) => ex is ApiException or InvalidOperationException
         ? ex.Message
         : "Не удалось связаться с API. Проверьте, что проект StudentContingent.API запущен. (" + ex.Message + ")";

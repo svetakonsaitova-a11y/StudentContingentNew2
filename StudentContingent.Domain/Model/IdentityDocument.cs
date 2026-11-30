@@ -1,6 +1,6 @@
 namespace StudentContingent.Domain.Model;
 
-// Документ карточки. Имя класса/таблицы сохранено для совместимости старых баз.
+//документ студента
 public class IdentityDocument : IEntity
 {
     public Guid Id { get; set; }

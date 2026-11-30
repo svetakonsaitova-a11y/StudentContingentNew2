@@ -6,7 +6,7 @@ using StudentContingent.Domain.Model;
 
 namespace StudentContingent.Front.Services;
 
-// ошибка от API с текстом из ответа сервера
+//ошибка от API с текстом из ответа сервера
 public class ApiException : Exception
 {
     public ApiException(string message) : base(message)
@@ -14,7 +14,7 @@ public class ApiException : Exception
     }
 }
 
-// все запросы к API собраны здесь
+//все запросы к API собраны здесь
 public class ContingentApi
 {
     private static readonly JsonSerializerOptions Options = CreateOptions();
@@ -25,7 +25,7 @@ public class ContingentApi
         _http = http;
     }
 
-    // студенты
+    //студенты
     public Task<List<Student>> GetStudentsAsync(string? lastName, Guid? studyGroupId, StudentStatus? status, string? recordBookNumber = null, Guid? studyProgramId = null, int? course = null, FundingBasis? fundingBasis = null)
     {
         var query = new List<string>();
@@ -66,7 +66,7 @@ public class ContingentApi
     public Task ApplyMovementAsync(Guid studentId, MovementRequest request) =>
         SendAsync(HttpMethod.Post, $"api/students/{studentId}/movements", request);
 
-    // группы
+    //группы
     public Task<List<StudyGroup>> GetGroupsAsync() => GetAsync<List<StudyGroup>>("api/groups");
 
     public Task<StudyGroup> GetGroupAsync(Guid id) => GetAsync<StudyGroup>($"api/groups/{id}");
@@ -80,7 +80,7 @@ public class ContingentApi
     public Task UpdateGroupAsync(StudyGroup group) => SendAsync(HttpMethod.Put, $"api/groups/{group.Id}",
         new { group.Id, group.Number, group.Course, group.EnrollmentYear, group.StudyProgramId, group.CuratorUserId });
 
-    // приказы
+    //приказы
     public Task<List<Order>> GetOrdersAsync() => GetAsync<List<Order>>("api/orders");
 
     public Task<Order> GetOrderAsync(Guid id) => GetAsync<Order>($"api/orders/{id}");
@@ -92,7 +92,7 @@ public class ContingentApi
 
     public Task DeleteOrderAsync(Guid id) => SendAsync(HttpMethod.Delete, $"api/orders/{id}", null);
 
-    // справочники
+    //справочники
     public Task<Department> GetDepartmentAsync(Guid id) => GetAsync<Department>($"api/departments/{id}");
 
     public Task<List<Department>> GetDepartmentsAsync() => GetAsync<List<Department>>("api/departments");
@@ -130,8 +130,7 @@ public class ContingentApi
 
     private static object StudentBody(Student s)
     {
-        // Те же правила выполняются на сервере; локальная проверка даёт быстрый
-        // ответ пользователю и не зависит от HTML-ограничений формы.
+        //проверка полей до отправки
         EntityValidation.ValidateStudent(s);
         return new
         {
@@ -145,7 +144,7 @@ public class ContingentApi
         };
     }
 
-    // общие методы для GET / POST / PUT / DELETE
+    //общие http-запросы
     private async Task<T> GetAsync<T>(string url)
     {
         var response = await _http.GetAsync(url);
@@ -171,7 +170,7 @@ public class ContingentApi
         await EnsureSuccessAsync(response);
     }
 
-    // если сервер вернул ошибку - достаём текст из ProblemDetails
+    //чтение ошибки сервера
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {
         if (response.IsSuccessStatusCode)
@@ -201,7 +200,7 @@ public class ContingentApi
         throw new ApiException(message);
     }
 
-    // настройки JSON как на сервере (enum словами)
+    //настройки json
     private static JsonSerializerOptions CreateOptions()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);

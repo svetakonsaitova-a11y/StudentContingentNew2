@@ -18,7 +18,7 @@ public class GroupsController : ControllerBase
         _students = students;
     }
 
-    // все группы или группы куратора
+    //все группы или группы куратора
     [HttpGet]
     public async Task<ActionResult<List<StudyGroup>>> GetAll([FromQuery] Guid? curatorUserId)
     {
@@ -38,7 +38,7 @@ public class GroupsController : ControllerBase
         return group;
     }
 
-    // список группы
+    //список группы
     [HttpGet("{id:guid}/students")]
     public async Task<ActionResult<List<Student>>> GetStudents(Guid id)
     {

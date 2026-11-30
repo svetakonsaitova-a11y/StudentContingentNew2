@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace StudentContingent.Infrastructure.Migrations
 {
-    /// <inheritdoc />
+    ///<inheritdoc />
     public partial class InitialCreate : Migration
     {
-        /// <inheritdoc />
+        ///<inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
@@ -348,7 +348,7 @@ namespace StudentContingent.Infrastructure.Migrations
                 column: "DepartmentId");
         }
 
-        /// <inheritdoc />
+        ///<inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

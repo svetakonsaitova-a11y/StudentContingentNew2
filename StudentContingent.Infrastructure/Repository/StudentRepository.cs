@@ -4,7 +4,7 @@ using StudentContingent.Infrastructure.Data;
 
 namespace StudentContingent.Infrastructure.Repository;
 
-// репозиторий студентов (по образцу PersonRepository из лекции)
+//репозиторий студентов
 public class StudentRepository
 {
     private readonly Context _context;
@@ -30,7 +30,7 @@ public class StudentRepository
             .ToListAsync();
     }
 
-    // студент со всеми сведениями
+    //студент со всеми сведениями
     public async Task<Student?> GetByIdAsync(Guid id)
     {
         return await WithDetails().FirstOrDefaultAsync(s => s.Id == id);
@@ -41,7 +41,7 @@ public class StudentRepository
         return await WithDetails().FirstOrDefaultAsync(s => s.RecordBookNumber == recordBookNumber);
     }
 
-    // поиск: условие добавляем только для заполненных полей фильтра
+    //поиск: условие добавляем только для заполненных полей фильтра
     public async Task<List<Student>> SearchAsync(StudentFilter filter)
     {
         IQueryable<Student> query = _context.Students.Include(s => s.StudyGroup);
@@ -72,13 +72,12 @@ public class StudentRepository
         }
 
         var candidates = await query.OrderBy(s => s.LastName).ThenBy(s => s.FirstName).ToListAsync();
-        // SQLite NOCASE не обрабатывает кириллицу. Остальные фильтры выполняются
-        // в БД, а префикс фамилии — в .NET; для небольшого учебного модуля этого достаточно.
+        //поиск кириллицы без учёта регистра
         return string.IsNullOrWhiteSpace(filter.LastName) ? candidates
             : candidates.Where(s => s.LastName.StartsWith(filter.LastName.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
-    // состав группы (для куратора)
+    //состав группы (для куратора)
     public async Task<List<Student>> GetByGroupAsync(Guid studyGroupId)
     {
         return await _context.Students
@@ -89,7 +88,7 @@ public class StudentRepository
             .ToListAsync();
     }
 
-    // история движения по дате
+    //история движения по дате
     public async Task<List<MovementEvent>> GetHistoryAsync(Guid studentId)
     {
         return await _context.MovementEvents
@@ -103,7 +102,7 @@ public class StudentRepository
             .ToListAsync();
     }
 
-    // сводка: количество студентов по курсу, статусу и основе обучения
+    //сводка: количество студентов по курсу, статусу и основе обучения
     public async Task<List<ContingentSummaryRow>> GetSummaryAsync(Guid? studyProgramId = null)
     {
         IQueryable<Student> query = _context.Students;
@@ -135,7 +134,7 @@ public class StudentRepository
             .ToList();
     }
 
-    // новая карточка: только "не зачислен" и без группы, зачисление - через приказ
+    //новая карточка: только "не зачислен" и без группы, зачисление - через приказ
     public async Task AddAsync(Student student)
     {
         EntityValidation.ValidateStudent(student);
@@ -152,15 +151,15 @@ public class StudentRepository
 
         student.StudyGroup = null;
         student.MovementEvents.Clear();
-        // льготы берём из справочника по Id, а не создаём заново
+        //льготы берём из справочника по Id, а не создаём заново
         student.Benefits = await LoadBenefitsAsync(student.Benefits.Select(b => b.Id).ToList());
 
         _context.Students.Add(student);
         await _context.SaveChangesAsync();
     }
 
-    // обновление как в лекции: SetValues + синхронизация коллекций
-    // статус и группу здесь не меняем, только через приказ
+    //обновление карточки и связанных сведений
+    //статус и группу здесь не меняем, только через приказ
     public async Task<bool> UpdateAsync(Student student)
     {
         EntityValidation.ValidateStudent(student);
@@ -182,7 +181,7 @@ public class StudentRepository
             throw new InvalidOperationException("Условия финансирования меняются только событием по приказу.");
         if (await _context.Students.AnyAsync(s => s.Id != student.Id && s.RecordBookNumber == student.RecordBookNumber))
             throw new InvalidOperationException("Номер зачётной книжки уже занят.");
-        // Белый список полей: учебное состояние, финансирование и счётчик истории сюда не входят.
+        //разрешённые поля карточки
         _context.Entry(existStudent).CurrentValues.SetValues(new
         {
             student.LastName, student.FirstName, student.MiddleName, student.BirthDate,
@@ -227,8 +226,8 @@ public class StudentRepository
         return ApplyMovementsAsync(new[] { movement });
     }
 
-    // проведение событий приказа по принципу "всё или ничего"
-    // если хоть одно событие недопустимо, не сохраняется ни одно
+    //проведение событий приказа по принципу "всё или ничего"
+    //если хоть одно событие недопустимо, не сохраняется ни одно
     public async Task ApplyMovementsAsync(IReadOnlyCollection<MovementEvent> movements)
     {
         if (movements.Count == 0)
@@ -238,7 +237,7 @@ public class StudentRepository
 
         try
         {
-            // проверяем, что приказы и группы существуют
+            //проверяем, что приказы и группы существуют
             var orderIds = movements.Select(m => m.OrderId).Distinct().ToList();
             var orders = await _context.Orders.Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id);
             if (orders.Count != orderIds.Count)
@@ -246,22 +245,27 @@ public class StudentRepository
                 throw new KeyNotFoundException("Приказ-основание не найден.");
             }
 
+            //проверка приказа для каждой строки
+            foreach (var movement in movements)
+                OrderRules.ValidateMovement(orders[movement.OrderId], movement.EventType);
+
             var groupIds = movements
                 .Where(m => m.ToGroupId.HasValue)
                 .Select(m => m.ToGroupId!.Value)
                 .Distinct()
                 .ToList();
-            var groups = await _context.StudyGroups.Where(g => groupIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id);
+            var groups = await _context.StudyGroups.Include(g => g.StudyProgram)
+                .Where(g => groupIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id);
             if (groups.Count != groupIds.Count) throw new KeyNotFoundException("Группа не найдена.");
 
-            // загружаем всех студентов одним запросом
+            //загружаем всех студентов одним запросом
             var studentIds = movements.Select(m => m.StudentId).Distinct().ToList();
             var students = await _context.Students
-                .Include(s => s.StudyGroup)
+                .Include(s => s.StudyGroup).ThenInclude(g => g!.StudyProgram)
                 .Where(s => studentIds.Contains(s.Id))
                 .ToDictionaryAsync(s => s.Id);
 
-            // правила проверяет сам Student.Apply
+            //правила проверяет сам Student.Apply
             foreach (var movement in movements.OrderBy(m => m.EffectiveDate))
             {
                 if (!students.TryGetValue(movement.StudentId, out var student))
@@ -271,7 +275,7 @@ public class StudentRepository
                 if (movement.EffectiveDate.Date < orders[movement.OrderId].Date.Date)
                     throw new InvalidOperationException("В учебной версии дата события не может предшествовать дате приказа.");
                 groups.TryGetValue(movement.ToGroupId ?? Guid.Empty, out var targetGroup);
-                // Навигационные объекты из входных данных никогда не присоединяем к контексту.
+                //загрузка связей из базы
                 movement.Student = student;
                 movement.Order = orders[movement.OrderId];
                 movement.FromGroup = null;
@@ -282,7 +286,7 @@ public class StudentRepository
 
             await _context.SaveChangesAsync();
         }
-        // при ошибке сбрасываем изменения, чтобы они не сохранились позже
+        //при ошибке сбрасываем изменения, чтобы они не сохранились позже
         catch
         {
             _context.ChangeTracker.Clear();
@@ -295,7 +299,7 @@ public class StudentRepository
         _context.ChangeTracker.Clear();
     }
 
-    // подгрузка всех сведений студента
+    //подгрузка всех сведений студента
     private IQueryable<Student> WithDetails()
     {
         return _context.Students
@@ -339,8 +343,7 @@ public class StudentRepository
         Prepare(student.Representatives, r => { r.StudentId = student.Id; r.Student = student; });
     }
 
-    // синхронизация коллекции по Id: новые добавляем, старые обновляем, лишние удаляем
-    // (те же циклы, что в UpdateAsync у Person, только один общий метод)
+    //синхронизация коллекции по id
     private void SyncChildren<T>(List<T> existing, List<T> incoming, Action<T> attachToParent)
         where T : class, IEntity
     {

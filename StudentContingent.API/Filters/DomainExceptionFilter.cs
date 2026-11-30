@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace StudentContingent.API.Filters;
 
-// ошибки из репозиториев и модели -> понятный HTTP-ответ вместо 500
+//преобразование ошибок в http-ответ
 public class DomainExceptionFilter : IExceptionFilter
 {
     public void OnException(ExceptionContext context)
@@ -17,7 +17,7 @@ public class DomainExceptionFilter : IExceptionFilter
             _ => (0, string.Empty)
         };
 
-        // остальные ошибки не трогаем
+        //остальные ошибки не трогаем
         if (status == 0)
         {
             return;

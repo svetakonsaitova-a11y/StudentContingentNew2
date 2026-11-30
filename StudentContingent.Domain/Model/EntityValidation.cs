@@ -104,6 +104,7 @@ public static class EntityValidation
     {
         order.Number = Text(order.Number, "Номер приказа", 50);
         order.OrderType = Text(order.OrderType, "Тип приказа", 100);
+        order.OrderType = OrderRules.NormalizeType(order.OrderType);
         order.SignedBy = Text(order.SignedBy, "Подписавшее лицо");
         if (order.Date == default || order.Date.Date > DateTime.Today)
             throw new InvalidOperationException("Укажите дату приказа не позднее текущего дня.");

@@ -6,7 +6,7 @@ namespace StudentContingent.Tests;
 public class TestStudentRepository
 {
     [Fact]
-    //тест, проверяющий, что база данных создалась и заполнилась
+    //создание и заполнение базы
     public async Task VoidTest()
     {
         using var testHelper = new TestHelper();
@@ -24,7 +24,7 @@ public class TestStudentRepository
         student.Benefits.Add(new BenefitCategory { Id = testHelper.BenefitId });
 
         await studentRepository.AddAsync(student);
-        //Запрещаем отслеживание сущностей (разрываем связи с БД)
+        //очистка отслеживаемых сущностей
         studentRepository.ChangeTrackerClear();
 
         Assert.Equal(2, (await studentRepository.GetAllAsync()).Count);
@@ -166,7 +166,7 @@ public class TestStudentRepository
         var student = (await studentRepository.GetByRecordBookNumberAsync("21-0001"))!;
         studentRepository.ChangeTrackerClear();
 
-        // восстановить можно только отчисленного
+        //восстановить можно только отчисленного
         await Assert.ThrowsAsync<InvalidOperationException>(() => studentRepository.ApplyMovementAsync(
             testHelper.Movement(student.Id, MovementType.Reinstatement, testHelper.GroupBId)));
 
@@ -208,7 +208,7 @@ public class TestStudentRepository
         await studentRepository.AddAsync(petrov);
         studentRepository.ChangeTrackerClear();
 
-        // петрова зачислить можно, а иванов уже учится - его восстановить нельзя
+        //отказ пакету при недопустимом восстановлении
         var movements = new List<MovementEvent>
         {
             testHelper.Movement(petrov.Id, MovementType.Enrollment, testHelper.GroupAId),

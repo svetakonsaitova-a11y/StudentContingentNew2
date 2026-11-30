@@ -205,7 +205,7 @@ public class TestRegressions
     {
         using var helper = new TestHelper();
         var original = (await helper.Context.Orders.FindAsync(helper.OrderId))!;
-        var second = new Order { Number = "Другой", Date = original.Date, OrderType = "Приказ", SignedBy = "Ректор" };
+        var second = new Order { Number = "Другой", Date = original.Date, OrderType = "О зачислении", SignedBy = "Ректор" };
         await helper.OrderRepository.AddAsync(second);
         helper.Context.ChangeTracker.Clear();
         second.Number = original.Number;
@@ -217,7 +217,7 @@ public class TestRegressions
     {
         using var helper = new TestHelper();
         var original = (await helper.Context.Orders.FindAsync(helper.OrderId))!;
-        helper.Context.Orders.Add(new Order { Number = original.Number, Date = original.Date, OrderType = "Приказ", SignedBy = "Ректор" });
+        helper.Context.Orders.Add(new Order { Number = original.Number, Date = original.Date, OrderType = "О зачислении", SignedBy = "Ректор" });
         await Assert.ThrowsAsync<DbUpdateException>(() => helper.Context.SaveChangesAsync());
     }
 

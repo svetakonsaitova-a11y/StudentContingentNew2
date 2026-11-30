@@ -1,6 +1,6 @@
 namespace StudentContingent.Domain.Model;
 
-// законный представитель или родственник для связи
+//законный представитель или родственник для связи
 public class Representative : IEntity
 {
     public Guid Id { get; set; }

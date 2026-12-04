@@ -1,5 +1,0 @@
-PASS: old card opens in separate sections without changing any stored rows; birth certificate excluded from identity choices
-PASS: explicit legacy type/owner clarification preserves records, numbers and movement history
-PASS: residence-permit holder category moves the record to the right section without losing its fields
-PASS: supporting and migration documents survive save/reload, surname changes, database schema and all history retained
-PASS: new-card sections and permitted travel-passport format; no browser errors

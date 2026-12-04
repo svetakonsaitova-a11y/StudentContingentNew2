@@ -1,4 +1,0 @@
-PASS: type selector, internal/travel/birth formats, inline errors and optional foreign series
-PASS: duplicate blocked without saving; five different documents saved and reloaded
-PASS: legacy type not rewritten on opening; explicit correction and surname change keep card identity
-PASS: surname edit after expulsion, deletion protection and reinstatement with all history/documents retained

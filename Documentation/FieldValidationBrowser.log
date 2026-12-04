@@ -1,7 +1,0 @@
-PASS: names, gender options, record-book typing/mask and length limit
-PASS: formatted phone paste, digit-only limit and native email validation
-PASS: full card round trip, passport leading zeros and foreign document fields
-PASS: invalid edit rejected without overwriting data; corrected edit saved
-PASS: reference forms, program-code mask and fractional duration validation
-PASS: bounded group course and order date; textual order number remains valid
-PASS: enrollment, reload and history retained; no browser errors
